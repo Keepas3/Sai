@@ -1,0 +1,93 @@
+/* Home page sections below the profile header: 今 Status, 作 Building,
+   記 Writing. No outer boxes — kanji headings and spacing do the grouping.
+   Palette as the rest of the site: pink #e5729f, white at reduced opacity. */
+
+.sections { display: flex; flex-direction: column; gap: 4rem; }
+
+.miniLabel {
+  font-size: 10px;
+  font-family: ui-monospace, monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  color: rgba(255, 255, 255, 0.45);
+  margin-bottom: 0.6rem;
+}
+.empty { font-size: 0.85rem; font-style: italic; color: rgba(255, 255, 255, 0.35); }
+
+/* ---------- 今 Status ---------- */
+/* Listening on the left; Playing above Reading on the right, spread over
+   the full height of the two Spotify players beside them. */
+.status { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
+.listening { display: flex; flex-direction: column; min-width: 0; }
+.activity { display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; min-width: 0; }
+.group { display: flex; flex-direction: column; gap: 0.5rem; }
+.group .miniLabel { margin-bottom: 0; }
+
+.mediaRow {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.5rem;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  transition: background 0.2s;
+}
+.mediaRow:hover { background: rgba(255, 255, 255, 0.05); }
+.mediaThumb { width: 56px; height: 56px; border-radius: 6px; object-fit: cover; flex-shrink: 0; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5); }
+.coverEmpty { display: flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, 0.05); font-size: 9px; font-family: ui-monospace, monospace; color: rgba(255, 255, 255, 0.25); }
+.mediaText { min-width: 0; }
+.mediaTitle { font-size: 0.95rem; font-weight: 600; color: rgba(255, 255, 255, 0.92); line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mediaStatus { font-size: 10px; font-family: ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; margin-top: 0.15rem; }
+.statusActive { color: #4ade80; }
+.statusBacklog { color: #60a5fa; }
+.statusDone { color: rgba(250, 204, 21, 0.8); }
+
+/* ---------- 作 Building ---------- */
+.project { display: grid; grid-template-columns: 1.2fr 1fr; gap: 2rem; align-items: center; }
+.projectNoImage { grid-template-columns: minmax(0, 1fr); }
+.project img { width: 100%; height: 440px; border-radius: 14px; object-fit: cover; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6); transition: transform 0.4s; }
+.project:hover img { transform: translateY(-3px); }
+.project h4 { font-family: serif; font-size: 1.7rem; color: #e5729f; }
+.project p { color: rgba(255, 255, 255, 0.72); margin-top: 0.6rem; line-height: 1.6; }
+/* A pink highlighter sweeps in behind the project name while the link is
+   hovered or keyboard-focused. */
+.projectTitle {
+  background-image: linear-gradient(rgba(229, 114, 159, 0.28), rgba(229, 114, 159, 0.28));
+  background-repeat: no-repeat;
+  background-position: 0 90%;
+  background-size: 0% 45%;
+  transition: background-size 0.35s ease, color 0.2s;
+}
+.project:hover .projectTitle,
+.project:focus-visible .projectTitle { background-size: 100% 45%; color: #f7a8c8; }
+.titleArrow { display: inline-block; font-size: 0.55em; vertical-align: middle; opacity: 0.6; transition: transform 0.2s, opacity 0.2s; }
+.project:hover .titleArrow,
+.project:focus-visible .titleArrow { opacity: 1; transform: translateX(4px); }
+
+/* ---------- 記 Writing ---------- */
+.topics { list-style: none; padding: 0; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+.topics li a {
+  display: grid;
+  grid-template-columns: 3rem 12rem 1fr auto;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 1.1rem 1.5rem 1.1rem 0.25rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  transition: background 0.2s, padding 0.2s;
+}
+.topics li a:hover { background: rgba(229, 114, 159, 0.06); padding-left: 0.75rem; }
+.topicNum { font-family: ui-monospace, monospace; font-size: 0.8rem; color: #e5729f; }
+.topicTitle { font-family: serif; font-size: 1.2rem; color: #fff; }
+.topicBlurb { font-size: 0.85rem; color: rgba(255, 255, 255, 0.5); }
+.topicArrow { font-size: 0.8rem; color: rgba(255, 255, 255, 0.3); transition: transform 0.2s, color 0.2s; }
+.topics li a:hover .topicArrow { color: #e5729f; transform: translateX(4px); }
+
+/* ---------- Phone ---------- */
+@media (max-width: 768px) {
+  .status { grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
+  .project { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  .project img { height: 280px; }
+  .topics li a { grid-template-columns: 2.25rem 1fr auto; }
+  .topicBlurb { display: none; }
+}

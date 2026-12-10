@@ -1,284 +1,180 @@
-'use client';
-
-import React, { useState, useEffect, useRef, Suspense } from 'react';
-import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
 import Navbar from "@/components/Navbar";
 import { client } from '@/sanity/lib/client';
+import Link from 'next/link';
+import SectionLabel from "@/components/SectionLabel";
+import { CollapsibleMonth, CollapsibleSection } from './Collapsible';
+import styles from './blog.module.css';
 
-interface BlogPost {
+// Blog index: kanji headings, no outer boxes, the categories as tabs
+// (?category=<slug>, the same links the home page uses), pinned posts on top,
+// then every post grouped by month. Pinned and each month fold away on click.
+// A post's image shows wherever it has one.
+
+// Rendered on the server, so content can be up to a minute stale.
+export const revalidate = 60;
+
+interface Post {
   _id: string;
   title: string;
   slug: string;
   publishedAt: string;
   excerpt?: string;
+  isPinned?: boolean;
   categorySlug?: string;
   categoryTitle?: string;
-  isPinned?: boolean; // NEW: Added isPinned to the interface
+  imageUrl?: string;
 }
 
-function BlogPageContent() {
-  const searchParams = useSearchParams();
-  const [activeCategory, setActiveCategory] = useState<string>(() => searchParams.get('category') || 'all');
-  const [expandedMonths, setExpandedMonths] = useState<{ [key: string]: boolean }>({});
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [isFeaturedOpen, setIsFeaturedOpen] = useState(true);
-  
-  const [posts, setPosts] = useState<BlogPost[]>([]);
-  const [categories, setCategories] = useState<{title: string, slug: string}[]>([]);
-  const [loading, setLoading] = useState(true);
-  const dropdownRef = useRef<HTMLDivElement>(null);
+interface Category {
+  title: string;
+  slug: string;
+}
 
-  useEffect(() => {
-    setActiveCategory(searchParams.get('category') || 'all');
-  }, [searchParams]);
+// Dates render on the server (UTC on Vercel), but posts are written in New
+// York: one published the evening of Oct 18 is stored as Oct 19 UTC. Pin the
+// zone so dates read as they were written.
+const TIME_ZONE = 'America/New_York';
+const monthKey = (iso: string) =>
+  new Date(iso).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: TIME_ZONE });
+const shortDate = (iso: string) =>
+  new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: TIME_ZONE });
+const dayNum = (iso: string) =>
+  new Date(iso).toLocaleDateString('en-US', { day: '2-digit', timeZone: TIME_ZONE });
 
-  useEffect(() => {
-    async function fetchBlogData() {
-      try {
-        const data = await client.fetch(`{
-          "posts": *[_type == "post" && defined(publishedAt)] | order(publishedAt desc) {
-            _id,
-            title,
-            "slug": slug.current,
-            publishedAt,
-            excerpt,
-            isPinned, // NEW: Fetching the boolean from Sanity
-            "categorySlug": categories[0]->slug.current,
-            "categoryTitle": categories[0]->title
-          },
-          "categories": *[_type == "category" && defined(slug.current)] {
-            title,
-            "slug": slug.current
-          }
-        }`, {}, { cache: 'no-store' });
-        
-        setPosts(data.posts);
-        setCategories(data.categories);
-        
-        if (data.posts.length > 0) {
-          const firstMonth = getMonthKey(data.posts[0].publishedAt);
-          setExpandedMonths({ [firstMonth]: true });
-        }
-      } catch (err) {
-        console.error("Failed fetching timeline logs:", err);
-      } finally {
-        setLoading(false);
-      }
-    }
-    fetchBlogData();
+function groupByMonth(posts: Post[]) {
+  const groups: { month: string; posts: Post[] }[] = [];
+  for (const p of posts) {
+    const m = monthKey(p.publishedAt);
+    const last = groups[groups.length - 1];
+    if (last?.month === m) last.posts.push(p);
+    else groups.push({ month: m, posts: [p] });
+  }
+  return groups;
+}
 
-    function handleClickOutside(event: MouseEvent) {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setIsMenuOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
+function CategoryTag({ post }: { post: Post }) {
+  return post.categoryTitle ? <span className={styles.tag}>{post.categoryTitle}</span> : null;
+}
 
-  const getMonthKey = (dateString: string) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }).toUpperCase();
-  };
+/* Pinned strip + month-by-month table of contents. */
+function IndexLayout({ posts, pinned }: { posts: Post[]; pinned: Post[] }) {
+  return (
+    <div className={styles.stack}>
+      {pinned.length > 0 && (
+        <CollapsibleSection kanji="栞" text="Pinned">
+          <div className={styles.pinnedRow}>
+            {pinned.map((p) => (
+              <Link
+                key={p._id}
+                href={`/blog/${p.slug}`}
+                className={`${styles.pinnedCard} ${p.imageUrl ? styles.pinnedCardImage : ''}`}
+              >
+                {p.imageUrl && <img src={p.imageUrl} alt="" className={styles.pinnedCover} />}
+                <div className={styles.pinnedBody}>
+                  <p className={styles.meta}>{shortDate(p.publishedAt)} <CategoryTag post={p} /></p>
+                  <h3 className={styles.cardTitle}>{p.title}</h3>
+                  {p.excerpt && <p className={styles.excerpt}>{p.excerpt}</p>}
+                </div>
+              </Link>
+            ))}
+          </div>
+        </CollapsibleSection>
+      )}
 
-  const toggleMonth = (monthKey: string) => {
-    setExpandedMonths(prev => ({ ...prev, [monthKey]: !prev[monthKey] }));
-  };
+      <section>
+        <SectionLabel kanji="暦" text="Archive" />
+        {groupByMonth(posts).map((g) => (
+          <CollapsibleMonth key={g.month} month={g.month} count={g.posts.length}>
+            <ul className={styles.rows}>
+              {g.posts.map((p) => (
+                <li key={p._id}>
+                  <Link href={`/blog/${p.slug}`} className={styles.row}>
+                    <span className={styles.rowDay}>{dayNum(p.publishedAt)}</span>
+                    <span className="min-w-0">
+                      <span className={styles.rowTitle}>
+                        {p.isPinned && <span className={styles.pin} title="Pinned">栞</span>}
+                        {p.title}
+                      </span>
+                      {p.excerpt && <span className={styles.rowExcerpt}>{p.excerpt}</span>}
+                    </span>
+                    <span className={styles.rowThumbSlot}>
+                      {p.imageUrl && <img src={p.imageUrl} alt="" className={styles.rowThumb} />}
+                    </span>
+                    {/* Slots stay even when empty so every row's arrow lines up. */}
+                    <span className={styles.rowTagSlot}><CategoryTag post={p} /></span>
+                    <span className={styles.rowArrow} aria-hidden>→</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </CollapsibleMonth>
+        ))}
+      </section>
+    </div>
+  );
+}
 
-  const filteredPosts = posts.filter(post => {
-    if (activeCategory === 'all') return true;
-    return post.categorySlug === activeCategory;
-  });
+export default async function BlogPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
+  const { category } = await searchParams;
 
-  // NEW: Grab only pinned posts (from the active category), capped at 3 max
-  const pinnedPosts = filteredPosts.filter(post => post.isPinned).slice(0, 3);
+  const data: { posts: Post[]; categories: Category[] } = await client.fetch(`{
+    "posts": *[_type == "post" && defined(publishedAt)] | order(publishedAt desc) {
+      _id, title, "slug": slug.current, publishedAt, excerpt, isPinned,
+      "categorySlug": categories[0]->slug.current,
+      "categoryTitle": categories[0]->title,
+      "imageUrl": mainImage.asset->url
+    },
+    "categories": *[_type == "category" && defined(slug.current)] | order(title asc) { title, "slug": slug.current }
+  }`, {}, { next: { revalidate: 60 } });
 
-  const groupedData = filteredPosts.reduce((groups: { [key: string]: BlogPost[] }, post) => {
-    const monthKey = getMonthKey(post.publishedAt);
-    if (!groups[monthKey]) groups[monthKey] = [];
-    groups[monthKey].push(post);
-    return groups;
-  }, {});
+  const allPosts = data.posts || [];
+  const categories = data.categories || [];
+  const active = categories.some((c) => c.slug === category) ? (category as string) : 'all';
+  const posts = active === 'all' ? allPosts : allPosts.filter((p) => p.categorySlug === active);
+  const pinned = posts.filter((p) => p.isPinned).slice(0, 3);
+  const firstMonth = allPosts.length ? monthKey(allPosts[allPosts.length - 1].publishedAt) : '';
 
-  const currentCategoryLabel = activeCategory === 'all' 
-    ? 'All Posts' 
-    : categories.find(c => c.slug === activeCategory)?.title || 'All Posts';
+  const href = (c: string) => (c === 'all' ? '/blog' : `/blog?category=${c}`);
 
   return (
     <div className="content-wrapper">
       <Navbar />
 
       <main className="page-container">
-        <h1 className="page-title">Blog Posts</h1>
+        <header className={styles.header}>
+          <span className={styles.headerKanji} lang="ja">記</span>
+          <h1 className={styles.headerTitle}>Blog</h1>
+          <p className={styles.headerSub}>
+            {allPosts.length} posts{firstMonth && ` · since ${firstMonth}`}
+          </p>
+        </header>
 
-        <div className="flex justify-end mb-8 relative" ref={dropdownRef}>
-          <div className="inline-flex items-center gap-2">
-            <span className="text-[10px] font-mono text-white/30 uppercase tracking-widest">Filter:</span>
-            <button 
-              onClick={() => setIsMenuOpen(!isMenuOpen)}
-              className="px-3 py-1.5 text-xs font-mono rounded-md border border-white/10 bg-white/[0.02] hover:bg-white/5 text-white flex items-center gap-2 transition-all cursor-pointer"
+        <nav className={styles.tabs} aria-label="Categories">
+          <Link href={href('all')} className={`${styles.tab} ${active === 'all' ? styles.tabActive : ''}`}>
+            All <span className={styles.tabCount}>{allPosts.length}</span>
+          </Link>
+          {categories.map((c) => (
+            <Link
+              key={c.slug}
+              href={href(c.slug)}
+              className={`${styles.tab} ${active === c.slug ? styles.tabActive : ''}`}
             >
-              <span className="text-[#e5729f] font-bold">●</span> {currentCategoryLabel} <span className="text-[9px] opacity-40">▼</span>
-            </button>
-          </div>
+              {c.title}{' '}
+              <span className={styles.tabCount}>{allPosts.filter((p) => p.categorySlug === c.slug).length}</span>
+            </Link>
+          ))}
+        </nav>
 
-          {isMenuOpen && (
-            <div className="absolute right-0 top-9 w-48 bg-[#121214] border border-white/10 rounded-lg shadow-2xl p-1 z-50 animate-fadeIn">
-              <button
-                onClick={() => { setActiveCategory('all'); setIsMenuOpen(false); }}
-                className={`w-full text-left px-3 py-2 text-xs font-mono rounded transition-colors block text-white/70 hover:text-white hover:bg-white/5 ${activeCategory === 'all' ? 'text-[#e5729f]! font-bold' : ''}`}
-              >
-                All Posts
-              </button>
-              {categories.map((cat) => (
-                <button
-                  key={cat.slug}
-                  onClick={() => { setActiveCategory(cat.slug); setIsMenuOpen(false); }}
-                  className={`w-full text-left px-3 py-2 text-xs font-mono rounded transition-colors block text-white/70 hover:text-white hover:bg-white/5 ${activeCategory === cat.slug ? 'text-[#e5729f]! font-bold' : ''}`}
-                >
-                  {cat.title}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* --- NEW: PINNED POSTS SECTION --- */}
-        {!loading && pinnedPosts.length > 0 && (
-          // Wrapped in the exact same status-box class as the main timeline
-          <div className="status-box mb-10 animate-fadeIn">
-            
-            {/* The Clickable Toggle Header */}
-            <button 
-              onClick={() => setIsFeaturedOpen(!isFeaturedOpen)}
-              className="w-full flex items-center group cursor-pointer border-none bg-transparent outline-none"
-            >
-              {/* Left-aligned Title */}
-              <div className="flex-1 flex justify-start">
-                <h2 className="text-[10px] font-mono text-[#e5729f] uppercase tracking-widest flex items-center gap-2 m-0">
-                  <span className="text-sm">📌</span> Featured Logs
-                </h2>
-              </div>
-              
-              {/* Perfectly Centered Arrow */}
-              <div className="flex-1 flex justify-center">
-                <span className="text-medium font-mono text-white/30 group-hover:text-[#e5729f] transition-transform duration-300">
-                  {isFeaturedOpen ? '▲' : '▼'}
-                </span>
-              </div>
-              
-              {/* Invisible spacer div to keep the center arrow mathematically perfect */}
-              <div className="flex-1"></div> 
-            </button>
-
-            {/* The Collapsible List */}
-            {isFeaturedOpen && (
-              <div className="flex flex-col gap-3 mt-4 animate-fadeIn">
-                {pinnedPosts.map((post) => (
-                  <Link 
-                    key={`pinned-${post._id}`} 
-                    href={`/blog/${post.slug}`}
-                    className="timeline-card-item group border border-[#e5729f]/30 bg-black/40 hover:border-[#e5729f]/60 hover:shadow-[0_0_15px_rgba(229,114,159,0.15)] transition-all duration-300"
-                    style={{ display: 'flex', flexDirection: 'column' }}
-                  >
-                    <div className="card-header-row" style={{ alignItems: 'flex-start' }}>
-                      <h3 className="card-heading-title line-clamp-2">
-                        {post.title}
-                      </h3>
-                      <span className="card-timestamp-date shrink-0 mt-1">
-                        {new Date(post.publishedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                      </span>
-                    </div>
-                    
-                    {post.excerpt && (
-                      <p className="card-excerpt-text line-clamp-3">
-                        {post.excerpt}
-                      </p>
-                    )}
-
-                    {post.categoryTitle && (
-                      <div className="mt-3 flex justify-end">
-                        <span className="text-[9px] font-mono text-[#e5729f] bg-[#e5729f]/10 px-2 py-0.5 rounded-full border border-[#e5729f]/20">
-                          {post.categoryTitle}
-                        </span>
-                      </div>
-                    )}
-                  </Link>
-                ))}
-              </div>
-            )}
-          </div>
+        {posts.length === 0 ? (
+          <p className={styles.empty}>No posts in this category yet.</p>
+        ) : (
+          <IndexLayout posts={posts} pinned={pinned} />
         )}
-        {/* --------------------------------- */}
-
-        <div className="status-box">
-          {loading ? (
-            <p className="status-text italic text-white/30 text-center py-12">Querying database records...</p>
-          ) : Object.keys(groupedData).length === 0 ? (
-            <p className="status-text italic text-white/40 text-center py-12">No matching blog posts found.</p>
-          ) : (
-            <div className="timeline-axis">
-              {Object.keys(groupedData).map((monthKey) => {
-                const isExpanded = !!expandedMonths[monthKey];
-                
-                return (
-                  <div key={monthKey} className="month-accordion-group">
-                    <button 
-                      onClick={() => toggleMonth(monthKey)}
-                      className="timeline-marker"
-                    >
-                      <span className="marker-title">
-                        {isExpanded ? '▼' : '▶'} {monthKey}
-                      </span>
-                      <span className="marker-count">
-                        {groupedData[monthKey].length}
-                      </span>
-                    </button>
-
-                    {isExpanded && (
-                      <div className="timeline-cards-list animate-fadeIn">
-                        {groupedData[monthKey].map((post) => (
-                          <Link 
-                            key={post._id} 
-                            href={`/blog/${post.slug}`}
-                            target="_self"             
-                            rel="noopener noreferrer"
-                            className="timeline-card-item group"
-                          >
-                            <div className="card-header-row">
-                              <h3 className="card-heading-title">
-                                {post.title}
-                              </h3>
-                              <span className="card-timestamp-date">
-                                {new Date(post.publishedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                              </span>
-                            </div>
-                            
-                            {post.excerpt && (
-                              <p className="card-excerpt-text">
-                                {post.excerpt}
-                              </p>
-                            )}
-                          </Link>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
       </main>
     </div>
-  );
-}
-
-export default function BlogPage() {
-  return (
-    <Suspense fallback={null}>
-      <BlogPageContent />
-    </Suspense>
   );
 }
