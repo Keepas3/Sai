@@ -1,0 +1,18 @@
+/* Section heading: kanji + italic name + a pink line ending in a bead. */
+.sectionLabel { display: flex; align-items: baseline; gap: 0.75rem; margin-bottom: 1.5rem; }
+/* lang="ja" plus a Japanese Mincho font so the kanji take their Japanese
+   shapes rather than a Chinese fallback font's. */
+.kanji { font-family: 'Yu Mincho', YuMincho, 'Hiragino Mincho ProN', 'Noto Serif JP', 'Noto Serif CJK JP', 'MS Mincho', serif; font-size: 2.4rem; line-height: 1; color: #e5729f; }
+.sectionText { font-family: serif; font-style: italic; font-size: 1.3rem; color: rgba(255, 255, 255, 0.85); white-space: nowrap; }
+.rule { flex: 1; height: 1px; align-self: center; position: relative; background: rgba(229, 114, 159, 0.4); margin-right: 5px; }
+/* Ends in a small diamond, like the fortune slip's cord and bead. */
+.rule::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  background: #e5729f;
+  transform: translate(50%, -50%) rotate(45deg);
+}

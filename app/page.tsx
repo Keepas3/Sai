@@ -3,6 +3,8 @@ import SpotifyStatus from "@/components/SpotifyStatus";
 import FortuneSlip from "@/components/FortuneSlip";
 import { client } from '@/sanity/lib/client';
 import Link from 'next/link';
+import SectionLabel from "@/components/SectionLabel";
+import styles from './home.module.css';
 
 // Was force-dynamic + revalidate: 0 (see the fetch's cache option below) —
 // that forced a live, uncached round-trip to Sanity for this whole
@@ -39,6 +41,38 @@ interface DashboardCategory {
   title: string;
   description?: string;
   slug: string;
+}
+
+const STATUS_LABEL: Record<string, string> = {
+  playing: 'Playing',
+  reading: 'Reading',
+  backlog: 'Backlog',
+  completed: 'Completed',
+};
+
+function statusClass(status: string) {
+  if (status === 'playing' || status === 'reading') return styles.statusActive;
+  if (status === 'backlog') return styles.statusBacklog;
+  return styles.statusDone;
+}
+
+// One game or book: cover (or a GAME/BOOK placeholder), title, status.
+function MediaRow({ item, kind }: { item: HomeMediaItem; kind: string }) {
+  return (
+    <div className={styles.mediaRow}>
+      {item.imageUrl ? (
+        <img src={item.imageUrl} alt={item.title} className={styles.mediaThumb} />
+      ) : (
+        <div className={`${styles.mediaThumb} ${styles.coverEmpty}`}>{kind}</div>
+      )}
+      <div className={styles.mediaText}>
+        <p className={styles.mediaTitle}>{item.title}</p>
+        <p className={`${styles.mediaStatus} ${statusClass(item.status)}`}>
+          {STATUS_LABEL[item.status] ?? item.status}
+        </p>
+      </div>
+    </div>
+  );
 }
 
 export default async function Home() {
@@ -151,198 +185,77 @@ export default async function Home() {
           </div>
         </div>
 
-        {/* --- DASHBOARD STYLED ELEMENT GRIDS --- */}
-        <div className="status-rows-container">
-          
-          {/* ROW 1: Spotify & Consolidated Activity Tracker */}
-          <div className="top-activity-row">
-            
-            {/* Spotify Column */}
-            <div className="status-box flex flex-col justify-between">
-              <div>
-                {/* FIXED: Gap adjusted to 8px; custom top margin removed to lift icon up */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '4px', marginBottom: '0.25rem' }}>
-                  <svg
-                    className="text-[#e5729f] shrink-0"
-                    fill="currentColor"
-                    viewBox="0 0 24 24"
-                    style={{ width: '20px', height: '20px', marginTop: '-4px' }}
-                  >
-                    <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z" />
-                  </svg>
-                  <h3 className="text-lg font-bold text-white m-0 leading-none">Currently Listening</h3>
-                </div>
-                <p className="text-[10px] font-mono text-white/30 uppercase tracking-widest mb-1"></p>
-              </div>
-              
-              <div className="w-full">
+        <div className={styles.sections}>
+          {/* 今 Status: what I'm listening to, playing and reading */}
+          <section>
+            <SectionLabel kanji="今" text="Status" />
+            <div className={styles.status}>
+              <div className={styles.listening}>
+                <p className={styles.miniLabel}>Listening</p>
                 <SpotifyStatus />
               </div>
-            </div>
-
-            {/* --- CONSOLIDATED CURRENT ACTIVITY COLUMN --- */}
-            <div className="status-box">
-              {/* FIXED: Unified gap to 8px; icon alignment shifted upwards via negative margin */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '0' }}>
-                <svg
-                  className="text-[#e5729f] shrink-0"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  strokeWidth="2"
-                  stroke="currentColor"
-                  style={{ width: '20px', height: '20px', marginTop: '-2px' }}
-                >
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" />
-                </svg>
-                <h3 className="text-lg font-bold text-white m-0 leading-none">Activity Tracker</h3>
-              </div>
-              <p className="text-[10px] font-mono text-white/30 uppercase tracking-widest mb-1"></p>
-              
-              <div className="flex flex-col gap-5">
-                
-                {/* Sub-Section A: Video Games */}
-                <div className="games-list flex flex-col gap-3">
+              <div className={styles.activity}>
+                <div className={styles.group}>
+                  <p className={styles.miniLabel}>Playing</p>
                   {games.length === 0 ? (
-                    <p className="status-text italic text-white/30 text-xs">No gaming updates logs recorded.</p>
+                    <p className={styles.empty}>Nothing at the moment.</p>
                   ) : (
-                    games.map((game, index) => (
-                      <div key={`game-${index}`} className="game-item">
-                        <div className="w-[55px] h-[55px] rounded-md overflow-hidden flex items-center justify-center bg-white/5 shrink-0 shadow-lg">
-                          {game.imageUrl ? (
-                            <img src={game.imageUrl} alt={game.title} className="w-full h-full object-cover" />
-                          ) : (
-                            <span className="text-[9px] font-mono text-white/20">GAME</span>
-                          )}
-                        </div>
-                        <div className="game-info">
-                          <h4>{game.title}</h4>
-                          <p className={`text-[10px] font-mono font-bold uppercase tracking-wide mt-0.5 ${
-                            game.status === 'playing' ? 'text-green-400' : game.status === 'backlog' ? 'text-blue-400' : 'text-yellow-400/80'
-                          }`}>
-                            {game.status === 'playing' ? '🎮 Playing' : game.status === 'backlog' ? '⏳ Backlog' : '🏆 Cleared'}
-                          </p>
-                        </div>
-                      </div>
-                    ))
+                    games.map((game) => <MediaRow key={game.title} item={game} kind="GAME" />)
                   )}
                 </div>
-
-                {/* Visual Separator Divider Line */}
-                <div className="h-[1px] w-full bg-white/5" />
-
-                {/* Sub-Section B: Books Library */}
-                <div className="books-list flex flex-col gap-3">
+                <div className={styles.group}>
+                  <p className={styles.miniLabel}>Reading</p>
                   {books.length === 0 ? (
-                    <p className="status-text italic text-white/30 text-xs">No reading updates logs recorded.</p>
+                    <p className={styles.empty}>Nothing at the moment.</p>
                   ) : (
-                    books.map((book, index) => (
-                      <div key={`book-${index}`} className="game-item">
-                        <div className="w-[55px] h-[55px] rounded-md overflow-hidden flex items-center justify-center bg-white/5 shrink-0 shadow-lg">
-                          {book.imageUrl ? (
-                            <img src={book.imageUrl} alt={book.title} className="w-full h-full object-cover" />
-                          ) : (
-                            <span className="text-[9px] font-mono text-white/20">BOOK</span>
-                          )}
-                        </div>
-                        <div className="game-info">
-                          <h4>{book.title}</h4>
-                          <p className={`text-[10px] font-mono font-bold uppercase tracking-wide mt-0.5 ${
-                            book.status === 'reading' ? 'text-green-400' : book.status === 'backlog' ? 'text-blue-400' : 'text-yellow-400/80'
-                          }`}>
-                            {book.status === 'reading' ? '📖 Reading' : book.status === 'backlog' ? '⏳ Backlog' : '🏆 Completed'}
-                          </p>
-                        </div>
-                      </div>
-                    ))
+                    books.map((book) => <MediaRow key={book.title} item={book} kind="BOOK" />)
                   )}
                 </div>
-
               </div>
             </div>
-          </div>
+          </section>
 
-          {/* ROW 2: Featured Active Project */}
-          <div className="projects-row">
-            <div className="status-box w-full">
-              
-              {/* FIXED: Standardized row spacing structure to match top row layouts */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '0.5rem' }}>
-                <svg 
-                  className="text-[#e5729f] shrink-0" 
-                  fill="none" 
-                  viewBox="0 0 24 24" 
-                  strokeWidth="2" 
-                  stroke="currentColor"
-                  style={{ width: '20px', height: '20px', marginTop: '-1px' }}
-                >
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.77 3.77Z" />
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M12.8 4.4l2.8 2.8" />
-                </svg>
-                <h3 className="text-lg font-bold text-white m-0 leading-none">Active Projects</h3>
-              </div>
-          
-
-              {!activeProject ? (
-              <p className="status-text italic">No active projects linked.</p>
-            ) : (
-              <div className="project-list">
-                <div className="project-item">
-                  {activeProject.imageUrl && (
-              /* OVERRIDE: Dropped border classes for direct inline styles to force-kill the white outline */
-              <div 
-                className="w-full overflow-hidden rounded-xl mb-4 bg-black/20"
-                style={{ 
-                  border: '1px solid rgba(255, 255, 255, 0.02)', // ◄ Forcefully makes the border dark/invisible
-                  boxShadow: '0 12px 40px rgba(0, 0, 0, 0.6)'    // ◄ Uses a rich shadow for edge separation instead
-                }}
+          {/* 作 Building: the featured project */}
+          {activeProject && (
+            <section>
+              <SectionLabel kanji="作" text="Building" />
+              <Link
+                href={`/projects/${activeProject.slug}`}
+                className={`${styles.project} ${activeProject.imageUrl ? '' : styles.projectNoImage}`}
               >
-                <img 
-                  src={activeProject.imageUrl} 
-                  alt={activeProject.title} 
-                  className="w-full object-cover max-h-[500px]" 
-                />
-              </div>
-            )}
+                {activeProject.imageUrl && <img src={activeProject.imageUrl} alt={activeProject.title} />}
+                <div>
+                  <p className={styles.miniLabel}>Active project</p>
                   <h4>
-                    <Link
-                      href={`/projects/${activeProject.slug}`}
-                      className="text-[#e5729f] hover:underline inline-flex items-center gap-1 cursor-pointer"
-                    >
-                      {activeProject.title} <span className="text-xs opacity-60">→</span>
-                    </Link>
+                    <span className={styles.projectTitle}>{activeProject.title}</span>{' '}
+                    <span className={styles.titleArrow} aria-hidden>→</span>
                   </h4>
-                  <p className="status-text mt-1">{activeProject.description}</p>
+                  <p>{activeProject.description}</p>
                 </div>
-              </div>
-            )}
-                        </div>
-                      </div>
+              </Link>
+            </section>
+          )}
 
-          {/* ROW 3: Blog Exploration Grid Layout */}
-          <div className="blog-topics-row mt-8">
-            <div className="status-box w-full">
-              <h3>Blogs</h3>
-              <p className="status-text mb-4 text-white/60">Some interesting things that come up in my life.</p>
-              
-              <div className="categories-grid">
-                {categories.length === 0 ? (
-                  <p className="status-text italic">No topics created yet.</p>
-                ) : (
-                  categories.map((category) => (
-                    <Link 
-                      key={category.slug} 
-                      href={`/blog?category=${category.slug}`}
-                      className="category-card-item"
-                    >
-                      <h4>{category.title} <span className="arrow-transition">→</span></h4>
-                      <p>{category.description || `Browse articles and logging notes regarding ${category.title}.`}</p>
+          {/* 記 Writing: blog categories */}
+          {categories.length > 0 && (
+            <section>
+              <SectionLabel kanji="記" text="Writing" />
+              <ol className={styles.topics}>
+                {categories.map((category, i) => (
+                  <li key={category.slug}>
+                    <Link href={`/blog?category=${category.slug}`}>
+                      <span className={styles.topicNum}>{String(i + 1).padStart(2, '0')}</span>
+                      <span className={styles.topicTitle}>{category.title}</span>
+                      <span className={styles.topicBlurb}>
+                        {category.description || `Notes on ${category.title}.`}
+                      </span>
+                      <span className={styles.topicArrow} aria-hidden>→</span>
                     </Link>
-                  ))
-                )}
-              </div>
-            </div>
-          </div>
-
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
         </div>
       </main>
     </div>
