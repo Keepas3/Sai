@@ -7,6 +7,7 @@ import { client } from '@/sanity/lib/client';
 import GalleryDriftWall, { type FlatPhoto } from "@/components/GalleryDriftWall";
 import GalleryLightbox from "@/components/GalleryLightbox";
 import { FiLayers, FiGrid } from "react-icons/fi";
+import styles from "./gallery.module.css";
 
 interface GalleryItem {
   title: string;
@@ -341,7 +342,13 @@ export default function GalleryPage() {
 
       <main className="page-container" style={{ maxWidth: '1400px', margin: '0 auto', overflow: 'visible' }}>
         
-        <h1 className="page-title text-center mb-4">Gallery</h1>
+        <header className={styles.header}>
+          <span className={styles.kanji} lang="ja">写</span>
+          <h1 className={styles.title}>Gallery</h1>
+          <p className={styles.sub}>
+            {topics.length} {topics.length === 1 ? 'album' : 'albums'} · {allPhotos.length} {allPhotos.length === 1 ? 'photo' : 'photos'}
+          </p>
+        </header>
 
         {!activeTopicId ? (
           <div className="albums-view animate-fade-in mt-2 flex flex-col items-center select-none w-full" style={{ overflow: 'visible' }}>

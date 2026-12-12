@@ -1,0 +1,6 @@
+/* Gallery page header: 写 ("photograph"), the title in italic serif and a
+   count line, as on the Projects, Library and Songs pages. */
+.header { text-align: center; margin-bottom: 1.5rem; }
+.kanji { display: block; font-family: 'Yu Mincho', YuMincho, 'Hiragino Mincho ProN', 'Noto Serif JP', 'Noto Serif CJK JP', 'MS Mincho', serif; font-size: 3rem; line-height: 1; color: #e5729f; }
+.title { font-family: serif; font-style: italic; font-size: 2.6rem; color: #fff; margin-top: 0.4rem; }
+.sub { margin-top: 0.4rem; font-size: 11px; font-family: ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.18em; color: rgba(255, 255, 255, 0.4); }
