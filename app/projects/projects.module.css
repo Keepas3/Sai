@@ -1,0 +1,71 @@
+/* Projects page. Pink #e5729f on near-black, kanji in Mincho, titles in italic
+   serif — as the rest of the site. */
+
+/* ---------- Page header ---------- */
+.header { text-align: center; margin-bottom: 3rem; }
+.headerKanji { display: block; font-family: 'Yu Mincho', YuMincho, 'Hiragino Mincho ProN', 'Noto Serif JP', 'Noto Serif CJK JP', 'MS Mincho', serif; font-size: 3rem; line-height: 1; color: #e5729f; }
+.headerTitle { font-family: serif; font-style: italic; font-size: 2.6rem; color: #fff; margin-top: 0.4rem; }
+.headerSub { margin-top: 0.4rem; font-size: 11px; font-family: ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.18em; color: rgba(255, 255, 255, 0.4); }
+.empty { text-align: center; font-family: serif; font-style: italic; color: rgba(255, 255, 255, 0.45); }
+
+/* ---------- Panel numbers ---------- */
+.ovNum { position: absolute; top: 18px; left: 22px; z-index: 2; font-family: ui-monospace, monospace; font-size: 11px; letter-spacing: 0.2em; color: rgba(255, 255, 255, 0.85); text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7); pointer-events: none; }
+
+/* ---------- Caption rail ---------- */
+.slips { display: grid; margin-top: 1.75rem; border-top: 1px solid rgba(255, 255, 255, 0.1); }
+.slip {
+  grid-area: 1 / 1;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1.25rem 2.25rem;
+  padding: 1.4rem 0.25rem 0;
+  visibility: hidden;
+}
+.slipOn { visibility: visible; animation: slipIn 0.4s ease; }
+@keyframes slipIn { from { opacity: 0; transform: translateY(6px); } }
+.slipNum { font-family: serif; font-size: 3.4rem; line-height: 1; color: #e5729f; }
+.slipNum small { margin-left: 0.4rem; font-family: ui-monospace, monospace; font-size: 11px; letter-spacing: 0.15em; color: rgba(255, 255, 255, 0.35); }
+.slipBody { min-width: 0; }
+.slipTitle { font-family: serif; font-style: italic; font-size: 1.7rem; line-height: 1.2; color: #fff; }
+.slipDesc { margin-top: 0.4rem; color: rgba(255, 255, 255, 0.6); line-height: 1.5; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.75rem; }
+.chip { padding: 0.15rem 0.6rem; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 999px; font-family: ui-monospace, monospace; font-size: 10px; text-transform: uppercase; letter-spacing: 0.12em; color: rgba(255, 255, 255, 0.55); }
+.slipSide { display: flex; flex-direction: column; align-items: flex-end; gap: 1rem; }
+.actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; }
+.btnPrimary, .btnGhost { padding: 0.5rem 1.1rem; border-radius: 999px; font-family: ui-monospace, monospace; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; white-space: nowrap; transition: background 0.2s, color 0.2s, transform 0.2s; }
+.btnPrimary { background: #e5729f; color: #0a0708; }
+.btnPrimary:hover { transform: translateY(-1px); background: #f08bb2; }
+.btnGhost { border: 1px solid rgba(255, 255, 255, 0.2); color: rgba(255, 255, 255, 0.75); }
+.btnGhost:hover { border-color: #e5729f; color: #fff; }
+/* arrows */
+.arrows { display: flex; gap: 0.5rem; }
+.arrows button { width: 38px; height: 38px; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 50%; background: transparent; color: rgba(255, 255, 255, 0.75); font-size: 1rem; line-height: 1; cursor: pointer; transition: border-color 0.2s, color 0.2s, background 0.2s; }
+.arrows button:hover { border-color: #e5729f; color: #fff; background: rgba(229, 114, 159, 0.12); }
+
+@media (prefers-reduced-motion: reduce) {
+  .slip { animation: none; }
+}
+
+/* ---------- Phone ---------- */
+@media (max-width: 768px) {
+  .slip { grid-template-columns: minmax(0, 1fr); }
+  .slipSide { flex-direction: row; justify-content: space-between; align-items: center; }
+  .row { grid-template-columns: 2rem minmax(0, 1fr) auto; }
+  .rowDesc, .rowMeta { display: none; }
+}
+
+/* Quote: the first line of the write-up. */
+.quote { margin: 0.85rem 0 0; padding-left: 0.9rem; border-left: 2px solid rgba(229, 114, 159, 0.55); font-family: serif; font-style: italic; line-height: 1.55; color: rgba(255, 255, 255, 0.72); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* Index: every project in a list. */
+.index { margin-top: 4.5rem; }
+.rows { list-style: none; padding: 0; margin-top: 0.5rem; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+.row { display: grid; grid-template-columns: 3rem minmax(0, 1.1fr) minmax(0, 1.4fr) auto 1.5rem; align-items: baseline; gap: 1.25rem; padding: 1.1rem 0.75rem 1.1rem 0.5rem; border-bottom: 1px solid rgba(255, 255, 255, 0.08); color: inherit; transition: background 0.25s, padding 0.25s; }
+.row:hover, .rowOn { background: rgba(229, 114, 159, 0.06); padding-left: 1rem; }
+.rowNum { font-family: ui-monospace, monospace; font-size: 12px; letter-spacing: 0.15em; color: #e5729f; }
+.rowTitle { font-family: serif; font-style: italic; font-size: 1.25rem; color: #fff; }
+.rowDesc { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: rgba(255, 255, 255, 0.5); font-size: 0.9rem; }
+.rowMeta { font-family: ui-monospace, monospace; font-size: 10px; text-transform: uppercase; letter-spacing: 0.12em; color: rgba(255, 255, 255, 0.4); white-space: nowrap; }
+.rowArrow { color: rgba(255, 255, 255, 0.3); transition: transform 0.25s, color 0.25s; }
+.row:hover .rowArrow, .rowOn .rowArrow { color: #e5729f; transform: translateX(4px); }

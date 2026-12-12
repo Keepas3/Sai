@@ -45,6 +45,14 @@ interface AlbumForWall {
 // resetting its 1-second trigger timer.
 const NO_SLIDES: GalleryItem[] = [];
 
+// When nobody is interacting with the album carousel it moves on by itself:
+// every ALBUM_DRIFT_MS the next album glides to the front (taking
+// SLOW_SHIFT_S), and for the rest of that time the whole row creeps slowly
+// toward the next album (CREEP_PX at desktop size) so it's never fully still.
+const ALBUM_DRIFT_MS = 6000;
+const SLOW_SHIFT_S = 1.4;
+const CREEP_PX = 90;
+
 export default function GalleryPage() {
   const OVERLAY_TRIGGER_CHANCE = 0.30;  
 
@@ -57,6 +65,20 @@ export default function GalleryPage() {
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [albumIndex, setAlbumIndex] = useState(0);
+  // True while the pointer or keyboard focus is on the album carousel, which
+  // holds the idle drift. slowShift picks the glide-speed transition, and
+  // creeping is the slow continuous drift toward the next album in between.
+  const [carouselHeld, setCarouselHeld] = useState(false);
+  const [slowShift, setSlowShift] = useState(false);
+  const [creeping, setCreeping] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => setReducedMotion(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
 
   // The album coverflow below is built from fixed-px offsets (630px-wide
   // cards, 340/60px translateX steps) tuned for desktop — on a phone
@@ -171,8 +193,38 @@ export default function GalleryPage() {
 
   const numTopics = topics.length;
 
-  const nextAlbum = () => setAlbumIndex(prev => (prev + 1) % numTopics);
-  const prevAlbum = () => setAlbumIndex(prev => (prev - 1 + numTopics) % numTopics);
+  // Manual moves use the normal snappy transition and end any creep; the idle
+  // drift below uses a slower glide.
+  const nextAlbum = () => { setCreeping(false); setSlowShift(false); setAlbumIndex(prev => (prev + 1) % numTopics); };
+  const prevAlbum = () => { setCreeping(false); setSlowShift(false); setAlbumIndex(prev => (prev - 1 + numTopics) % numTopics); };
+
+  // The idle drift runs only while nobody is touching the carousel (pointer or
+  // keyboard focus), the tab is visible, the "All Photos" view, an album and
+  // the lightbox are all closed, and the visitor hasn't asked for reduced
+  // motion. Each cycle: the next album glides to the front, then once that has
+  // settled the row starts creeping toward the album after it, and when
+  // ALBUM_DRIFT_MS is up the cycle repeats. The cycle restarts whenever the
+  // front album changes, so a manual click or arrow key buys a full pause.
+  const driftActive = !isLoading && viewMode === 'albums' && !activeTopicId && lightboxIndex === null
+    && !carouselHeld && numTopics >= 2 && !reducedMotion;
+
+  useEffect(() => {
+    if (!driftActive) return;
+
+    const settle = window.setTimeout(() => setCreeping(true), SLOW_SHIFT_S * 1000);
+    const tick = window.setInterval(() => {
+      if (document.hidden) return;
+      setCreeping(false);
+      setSlowShift(true);
+      setAlbumIndex(prev => (prev + 1) % numTopics);
+    }, ALBUM_DRIFT_MS);
+    return () => {
+      window.clearTimeout(settle);
+      window.clearInterval(tick);
+    };
+  }, [driftActive, numTopics, albumIndex]);
+
+  const creepNow = creeping && driftActive;
 
   const getOffset = (index: number) => {
     let offset = index - albumIndex;
@@ -284,7 +336,7 @@ export default function GalleryPage() {
   }
 
   return (
-    <div className="content-wrapper" style={{ overflow: 'visible' }}>
+    <div className="content-wrapper" style={{ overflowX: 'clip' }}>
       <Navbar />
 
       <main className="page-container" style={{ maxWidth: '1400px', margin: '0 auto', overflow: 'visible' }}>
@@ -353,7 +405,14 @@ export default function GalleryPage() {
             {topics.length === 0 ? (
               <p className="text-center text-white/30 italic">No albums created yet.</p>
             ) : (
-              <div style={{
+              <div
+                onMouseEnter={() => { setCreeping(false); setCarouselHeld(true); }}
+                onMouseLeave={() => setCarouselHeld(false)}
+                onFocus={() => { setCreeping(false); setCarouselHeld(true); }}
+                onBlur={() => setCarouselHeld(false)}
+                onTouchStart={() => { setCreeping(false); setCarouselHeld(true); }}
+                onTouchEnd={() => setCarouselHeld(false)}
+                style={{
                 position: 'relative',
                 width: '100%',
                 maxWidth: '1200px',
@@ -423,7 +482,7 @@ export default function GalleryPage() {
                   const isFront = absOffset === 0;
                   
                   const sign = Math.sign(offset);
-                  const translateX = (sign * 340 + (sign * absOffset * 60)) * coverflowScale;
+                  const translateX = (sign * 340 + (sign * absOffset * 60) - (creepNow ? CREEP_PX : 0)) * coverflowScale;
                   const translateZ = -absOffset * 300 * coverflowScale;
                   const rotateY = sign * -25;
 
@@ -432,7 +491,7 @@ export default function GalleryPage() {
                   return (
                     <div
                       key={topic._id}
-                      onClick={() => isFront ? openTopic(topic._id) : setAlbumIndex(i)}
+                      onClick={() => { if (isFront) { openTopic(topic._id); } else { setCreeping(false); setSlowShift(false); setAlbumIndex(i); } }}
                       style={{
                         position: 'absolute',
                         top: '0',
@@ -441,7 +500,9 @@ export default function GalleryPage() {
                         alignItems: 'center',
                         cursor: 'pointer',
                         width: isMobile ? '278px' : '630px',
-                        transition: 'all 0.7s cubic-bezier(0.25, 1, 0.5, 1)',
+                        transition: creepNow
+                          ? `transform ${ALBUM_DRIFT_MS / 1000 - SLOW_SHIFT_S}s linear, opacity 0.7s ease`
+                          : `all ${slowShift ? SLOW_SHIFT_S : 0.7}s cubic-bezier(0.25, 1, 0.5, 1)`,
                         transform: `perspective(1200px) translateX(${translateX}px) translateZ(${translateZ}px) rotateY(${rotateY}deg)`,
                         zIndex: 50 - absOffset,
                         opacity: isFront ? 1 : Math.max(0.6 - (absOffset * 0.2), 0),

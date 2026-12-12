@@ -12,7 +12,7 @@
 // feeding inline styles/CSS custom properties, with CSS `transition` in
 // AccordionGallery.module.css doing all the interpolation — no per-panel
 // refs or imperative timeline needed.
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import styles from './AccordionGallery.module.css';
 
 export interface AccordionGalleryItem {
@@ -45,6 +45,15 @@ interface AccordionGalleryProps {
   showLabels?: boolean;
   grayscale?: boolean;
   className?: string;
+  // Optional extras for pages that put their own text on the panels or drive
+  // the gallery from elsewhere (arrows, a caption). Pages that pass none of
+  // these behave exactly as before.
+  /** Controlled mode: which panel is open. Pair with onActiveChange. */
+  activeIndex?: number;
+  /** Called whenever hover, focus, click or the arrow keys change the open panel. */
+  onActiveChange?: (index: number) => void;
+  /** Extra content drawn on top of each panel (use with showLabels={false}). */
+  renderPanel?: (item: AccordionGalleryItem, index: number, isActive: boolean) => ReactNode;
 }
 
 export default function AccordionGallery({
@@ -67,13 +76,21 @@ export default function AccordionGallery({
   showLabels = true,
   grayscale = true,
   className = '',
+  activeIndex,
+  onActiveChange,
+  renderPanel,
 }: AccordionGalleryProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const vertical = orientation === 'vertical';
   const count = items.length;
   const ratio = Math.min(Math.max(expandRatio, 0.2), 0.9);
 
-  const [rawActive, setActive] = useState(() => Math.min(Math.max(defaultIndex, 0), Math.max(count - 1, 0)));
+  const [ownActive, setOwnActive] = useState(() => Math.min(Math.max(defaultIndex, 0), Math.max(count - 1, 0)));
+  const rawActive = activeIndex ?? ownActive;
+  const setActive = (i: number) => {
+    setOwnActive(i);
+    onActiveChange?.(i);
+  };
   // Derived rather than synced via an effect — if `items` shrinks after
   // mount, this just clamps the read instead of needing a setState-in-effect
   // round trip to keep `rawActive` in range.
@@ -193,6 +210,7 @@ export default function AccordionGallery({
               </span>
               <span className={styles.overlay} aria-hidden="true" />
             </span>
+            {renderPanel?.(item, i, isActive)}
             {showLabels && (
               <span className={styles.label} aria-hidden="true">
                 <span className={styles.bar} />
