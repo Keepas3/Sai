@@ -1,0 +1,167 @@
+/* Blog post (Diary layout). Palette as the site: pink #e5729f, white at reduced
+   opacity for secondary text. Body text stays in the site font (Comfortaa);
+   titles and dates use serif, kanji use a Japanese Mincho. */
+
+/* ---------- Shared pieces ---------- */
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 11px;
+  font-family: ui-monospace, monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  color: rgba(255, 255, 255, 0.5);
+  transition: color 0.2s;
+}
+.back span { font-size: 1rem; transition: transform 0.2s; }
+.back:hover { color: #fff; }
+.back:hover span { transform: translateX(-4px); }
+
+.tags { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.tag {
+  font-size: 10px;
+  font-family: ui-monospace, monospace;
+  color: #e5729f;
+  background: rgba(229, 114, 159, 0.1);
+  border: 1px solid rgba(229, 114, 159, 0.25);
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  transition: background 0.2s, border-color 0.2s;
+}
+.tag:hover { background: rgba(229, 114, 159, 0.2); border-color: #e5729f; }
+.metaLine {
+  font-size: 11px;
+  font-family: ui-monospace, monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+/* Post text */
+.body { font-size: 1.05rem; line-height: 1.8; color: rgba(255, 255, 255, 0.82); }
+.p { margin-bottom: 1.25rem; white-space: pre-line; }
+.h1 { font-family: serif; font-size: 1.6rem; color: #fff; margin: 2rem 0 0.75rem; }
+.h2 { font-family: serif; font-style: italic; font-size: 1.3rem; color: #e5729f; margin: 1.75rem 0 0.6rem; }
+.quote {
+  margin: 1.75rem 0;
+  padding: 0.25rem 0 0.25rem 1.25rem;
+  border-left: 2px solid #e5729f;
+  font-family: serif;
+  font-style: italic;
+  font-size: 1.15rem;
+  color: rgba(255, 255, 255, 0.7);
+}
+.strong { font-weight: 700; color: #fff; }
+.code { padding: 0.1rem 0.4rem; border-radius: 4px; background: rgba(255, 255, 255, 0.08); font-family: ui-monospace, monospace; font-size: 0.85em; color: #e5729f; }
+.emptyBody { font-style: italic; color: rgba(255, 255, 255, 0.35); }
+
+/* Bullets are small pink beads; numbers are pink two-digit counters. */
+.ul, .ol { list-style: none; padding: 0; margin: 0 0 1.25rem; }
+.ul li, .ol li { position: relative; padding-left: 1.75rem; margin-bottom: 0.5rem; }
+.ul li::before {
+  content: '';
+  position: absolute;
+  left: 0.35rem;
+  top: 0.8em;
+  width: 6px;
+  height: 6px;
+  background: #e5729f;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+.ol { counter-reset: item; }
+.ol li { counter-increment: item; padding-left: 2.25rem; }
+.ol li::before {
+  content: counter(item, decimal-leading-zero);
+  position: absolute;
+  left: 0;
+  top: 0.2em;
+  font-family: ui-monospace, monospace;
+  font-size: 0.8rem;
+  color: #e5729f;
+}
+.ol .ol li::before { content: counter(item, lower-alpha); }
+.ul .ul, .ol .ol, .ul .ol, .ol .ul { margin: 0.5rem 0 0.25rem; }
+
+/* 終 between two bead lines */
+.end { display: flex; align-items: center; gap: 1rem; margin: 3rem 0 2.5rem; }
+.endRule { flex: 1; height: 1px; position: relative; background: rgba(229, 114, 159, 0.35); }
+.endRule::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  background: #e5729f;
+  transform: translate(50%, -50%) rotate(45deg);
+}
+.endRuleRight::after { right: auto; left: 0; transform: translate(-50%, -50%) rotate(45deg); }
+.endKanji { font-family: 'Yu Mincho', YuMincho, 'Hiragino Mincho ProN', 'Noto Serif JP', 'Noto Serif CJK JP', 'MS Mincho', serif; font-size: 1.6rem; color: #e5729f; }
+
+/* Older / newer */
+.postNav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.navLink {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 1rem 1.1rem;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  transition: background 0.2s, border-color 0.2s;
+}
+.navLink:hover { background: rgba(229, 114, 159, 0.06); border-color: rgba(229, 114, 159, 0.3); }
+.navNewer { text-align: right; }
+.navDir { font-size: 10px; font-family: ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.16em; color: rgba(255, 255, 255, 0.4); }
+.navTitle { font-family: serif; font-size: 1.05rem; color: #fff; transition: color 0.2s; }
+.navLink:hover .navTitle { color: #e5729f; }
+
+/* ---------- Diary ---------- */
+.diary { max-width: 720px; margin: 0 auto; }
+.diaryHead { margin: 2.5rem 0 2rem; }
+.diaryDate { font-family: 'Yu Mincho', YuMincho, 'Hiragino Mincho ProN', 'Noto Serif JP', 'Noto Serif CJK JP', 'MS Mincho', serif; font-size: 2.2rem; line-height: 1; color: #e5729f; }
+.diaryDate small { font-size: 0.55em; margin: 0 0.15em; color: rgba(229, 114, 159, 0.75); }
+.diaryWeekday { font-size: 0.6em; color: rgba(255, 255, 255, 0.6); }
+.diaryHead .metaLine { margin-top: 0.6rem; }
+.diaryTitle { font-family: serif; font-size: 2.3rem; line-height: 1.2; color: #fff; margin: 1.5rem 0 0.75rem; }
+/* A notebook page: a pink margin line down the left, the text beside it. */
+.paper {
+  position: relative;
+  padding: 1.75rem 0 0.5rem 2.25rem;
+  border-left: 2px solid rgba(229, 114, 159, 0.45);
+  background: linear-gradient(90deg, rgba(229, 114, 159, 0.04), transparent 40%);
+}
+.paper::after { content: ''; display: block; clear: both; }
+/* The cover as a taped-in snapshot. */
+.snapshot {
+  float: right;
+  width: 42%;
+  margin: 0 0 1.25rem 1.75rem;
+  padding: 0.5rem 0.5rem 1.5rem;
+  background: #f3ece6;
+  border-radius: 3px;
+  transform: rotate(2.5deg);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
+  position: relative;
+}
+.snapshot img { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; }
+.snapshot::before {
+  content: '';
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  width: 70px;
+  height: 22px;
+  background: rgba(229, 114, 159, 0.45);
+  transform: translateX(-50%) rotate(-4deg);
+}
+
+/* ---------- Phone ---------- */
+@media (max-width: 768px) {
+  .diaryDate { font-size: 1.7rem; }
+  .diaryTitle { font-size: 1.9rem; }
+  .paper { padding-left: 1.25rem; }
+  .snapshot { float: none; width: 75%; margin: 0 auto 1.5rem; }
+  .postNav { grid-template-columns: minmax(0, 1fr); }
+  .navNewer { text-align: left; }
+}

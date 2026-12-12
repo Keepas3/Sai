@@ -809,42 +809,6 @@ button.glass-link-menu-item:hover {
         height: 100%;
         min-height: 152px;
     }
-    .podium-gold {
-        background: rgba(255, 255, 255, 0.05);
-        border: 1px solid rgba(234, 179, 8, 0.3);
-        box-shadow: 0 0 15px rgba(234, 179, 8, 0.1);
-    }
-    .text-gold { color: #facc15; }
-
-    .podium-silver {
-        background: rgba(255, 255, 255, 0.05);
-        border: 1px solid rgba(209, 213, 219, 0.3);
-        box-shadow: 0 0 15px rgba(209, 213, 219, 0.05);
-    }
-    .text-silver { color: #d1d5db; }
-
-    .podium-bronze {
-        background: rgba(255, 255, 255, 0.05);
-        border: 1px solid rgba(251, 146, 60, 0.3);
-        box-shadow: 0 0 15px rgba(251, 146, 60, 0.05);
-    }
-    .text-bronze { color: #fb923c; }
-
-    /* --- General Utilities --- */
-    .podium-row {
-        display: flex;
-        align-items: center;
-        gap: 1.5rem;
-        padding: 1rem;
-        border-radius: 0.75rem;
-    }
-    .podium-number {
-        font-size: 3.75rem; /* 6xl */
-        font-weight: 700;
-        font-family: serif;
-        width: 4rem;
-        text-align: center;
-    }
     .link-card {
     display: flex; /* Forces Icon Side and Text Side to be side-by-side */
     height: 80px;  /* Set a fixed height so they don't collapse */
@@ -855,27 +819,6 @@ button.glass-link-menu-item:hover {
     text-decoration: none;
     transition: transform 0.2s ease;
 }
-/* ==========================================================================
-   PLAYLIST SECTION
-   ========================================================================== */
-.playlist-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-    gap: 1.55rem; 
-    width: 100%;
-}
-
-.spotify-embed {
-    width: 100%;
-    /* FIXED: Snapped to Spotify's official Compact Mode height */
-    height: 152px !important; 
-    
-    border-radius: 12px !important; 
-    overflow: hidden !important;
-    background: transparent; 
-    border: none;
-}
-
 /* ==========================================================================
    UNIVERSAL PAGE STRUCTURE (Use this on every page!)
    ========================================================================== */
@@ -894,78 +837,6 @@ button.glass-link-menu-item:hover {
     margin-bottom: 3rem; 
     color: #e5729f; 
 }
-/* ==========================================================================
-   GAMES SECTION (UPDATED)
-   ========================================================================== */
-.games-grid {
-    display: grid;
-    /* BUMPED TO 270px: Makes the entire card layout ~30% larger */
-    grid-template-columns: repeat(auto-fill, 270px); 
-    justify-content: center; 
-    gap: 2.5rem;
-    padding: 2rem 0;
-    width: 100%;
-    max-w: 1200px;
-    margin: 0 auto;
-}
-
-.game-card {
-    display: flex;
-    flex-direction: column;
-    /* 1. REDUCED GAP: Tightens the space between the art box and info box */
-    gap: 0.25rem; 
-    cursor: pointer;
-    transition: transform 0.3s ease;
-    background: rgba(26, 26, 26, 0.4);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 16px;
-    /* 2. ADJUSTED PADDING: Shaved the bottom padding down slightly */
-    padding: 1rem 1rem 0.75rem 1rem; 
-}
-
-/* Adds a sleek subtle pink glow to match your theme when playing */
-.game-card.is-playing {
-    border-color: rgba(244, 114, 182, 0.4);
-    box-shadow: 0 10px 30px -10px rgba(244, 114, 182, 0.15);
-}
-
-.game-card:hover {
-    transform: translateY(-8px);
-    border-color: rgba(255, 255, 255, 0.2);
-}
-
-
-.game-art-wrapper {
-    position: relative; 
-    width: 100%;
-    aspect-ratio: 2 / 3;
-    overflow: hidden;
-    border-radius: 12px;
-}
-
-.game-art {
-    width: 100%;
-    height: 100%;
- 
-    object-fit: contain; 
-    background-color: rgba(0, 0, 0, 0.2); 
-}
-
-.game-title {
-    font-size: 1.3rem; /* Bumped up text size */
-    font-weight: 700;
-    color: #ffffff;
-    text-align: center;
-    margin-top: 0.25rem;
-}
-
-.game-info-box {
-    text-align: center;
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-}
-
 .tag {
     font-size: 0.75rem;
     padding: 0.25rem 0.75rem;

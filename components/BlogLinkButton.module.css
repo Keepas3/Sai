@@ -1,0 +1,70 @@
+/* Diary-style link: a bookmark slip tucked into the page — pink left edge,
+   faint pink tint, the site name readable at a glance. */
+.slip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  max-width: 100%;
+  margin: 0.6rem 0 0.9rem;
+  border: 1px solid rgba(229, 114, 159, 0.2);
+  border-left: 2px solid #e5729f;
+  border-radius: 0 10px 10px 0;
+  background: linear-gradient(90deg, rgba(229, 114, 159, 0.1), rgba(229, 114, 159, 0.03));
+  transition: background 0.2s, border-color 0.2s;
+}
+.slip:hover {
+  background: linear-gradient(90deg, rgba(229, 114, 159, 0.18), rgba(229, 114, 159, 0.06));
+  border-color: rgba(229, 114, 159, 0.45);
+  border-left-color: #e5729f;
+}
+.link { display: flex; align-items: center; gap: 0.75rem; flex: 1; min-width: 0; padding: 0.65rem 0.5rem 0.65rem 0.9rem; }
+.arrow { flex-shrink: 0; font-size: 0.95rem; color: #e5729f; transition: transform 0.2s; }
+.slip:hover .arrow { transform: translate(2px, -2px); }
+.label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.92rem; }
+.labelStack { display: flex; flex-direction: column; min-width: 0; }
+.labelStack .site, .labelStack .rest { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.site { color: #fff; font-weight: 600; }
+.rest { color: rgba(255, 255, 255, 0.4); font-size: 0.85em; }
+.labelStack .rest { font-family: ui-monospace, monospace; font-size: 0.72rem; margin-top: 0.1rem; }
+
+.more {
+  flex-shrink: 0;
+  align-self: stretch;
+  padding: 0 0.85rem;
+  border: none;
+  background: none;
+  color: rgba(229, 114, 159, 0.6);
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+.more:hover, .more:focus-visible, .more[aria-expanded="true"] { color: #e5729f; }
+
+.menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  min-width: 130px;
+  padding: 6px;
+  background: rgba(18, 12, 15, 0.95);
+  border: 1px solid rgba(229, 114, 159, 0.35);
+  border-radius: 10px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(12px);
+}
+.menuItem {
+  padding: 8px 10px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  text-align: left;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.85);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.menuItem:hover { background: rgba(229, 114, 159, 0.15); color: #fff; }
