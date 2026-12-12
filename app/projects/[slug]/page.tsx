@@ -1,21 +1,29 @@
 import { client } from '@/sanity/lib/client';
 import { notFound } from 'next/navigation';
 import Navbar from "@/components/Navbar";
-import { PortableText } from '@portabletext/react';
+import BlogLinkButton from '@/components/BlogLinkButton';
+import { PortableText, type PortableTextComponents } from '@portabletext/react';
 import Link from 'next/link';
 import imageUrlBuilder, { type SanityImageSource } from '@sanity/image-url';
-import { richTextComponents } from '@/components/richTextComponents';
-import AccordionGallery, { type AccordionGalleryItem } from '@/components/AccordionGallery';
+import ProjectGallery from './ProjectGallery';
+import styles from './project.module.css';
+
+// A single project, styled as the projects page: its number (No. 02 / 03), the
+// title and blurb, the photos in the sliding gallery, the write-up beside a
+// pink notebook-margin line, then 終 ("end") and links to the neighbouring
+// projects.
 
 const builder = imageUrlBuilder(client);
-function urlFor(source: SanityImageSource) {
-  return builder.image(source);
-}
 
 interface ProjectPageProps {
   params: Promise<{
     slug: string;
   }>;
+}
+
+interface Neighbor {
+  title: string;
+  slug: string;
 }
 
 async function getFullProject(slug: string) {
@@ -32,101 +40,125 @@ async function getFullProject(slug: string) {
   return await client.fetch(query, { slug }, { next: { revalidate: 60 } });
 }
 
+// Same order as the projects page, to number the project and find its neighbours.
+async function getAllProjects(): Promise<Neighbor[]> {
+  const data = await client.fetch(
+    `*[_type == "projectEntry"] | order(order asc, _createdAt asc) { title, "slug": slug.current }`,
+    {},
+    { next: { revalidate: 60 } },
+  );
+  return data || [];
+}
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+const text: PortableTextComponents = {
+  block: {
+    normal: ({ children }) => <p className={styles.p}>{children}</p>,
+    h1: ({ children }) => <h2 className={styles.h1}>{children}</h2>,
+    h2: ({ children }) => <h3 className={styles.h2}>{children}</h3>,
+    blockquote: ({ children }) => <blockquote className={styles.quote}>{children}</blockquote>,
+  },
+  list: {
+    bullet: ({ children }) => <ul className={styles.ul}>{children}</ul>,
+    number: ({ children }) => <ol className={styles.ol}>{children}</ol>,
+  },
+  listItem: {
+    bullet: ({ children }) => <li>{children}</li>,
+    number: ({ children }) => <li>{children}</li>,
+  },
+  marks: {
+    strong: ({ children }) => <strong className={styles.strong}>{children}</strong>,
+    code: ({ children }) => <code className={styles.code}>{children}</code>,
+    link: ({ children, value }) => (
+      <BlogLinkButton href={value?.href} variant="diary">{children}</BlogLinkButton>
+    ),
+  },
+};
+
 export default async function ProjectPage({ params }: ProjectPageProps) {
   const { slug } = await params;
-  const project = await getFullProject(slug);
+  const [project, all] = await Promise.all([getFullProject(slug), getAllProjects()]);
 
   if (!project) {
     notFound();
   }
 
-  const galleryItems: AccordionGalleryItem[] = (project.images || []).map((image: SanityImageSource) => ({
-    image: urlFor(image).url(),
-    alt: project.title,
-  }));
+  const images: string[] = (project.images || []).map((image: SanityImageSource) => builder.image(image).url());
+  const index = all.findIndex((p) => p.slug === slug);
+  const prev = index > 0 ? all[index - 1] : undefined;
+  const next = index >= 0 && index < all.length - 1 ? all[index + 1] : undefined;
 
   return (
     <div className="content-wrapper">
       <Navbar />
 
-      <main className="page-container" style={{ maxWidth: '1100px', margin: '0 auto' }}>
+      <main className="page-container">
+        <article className={styles.project}>
+          <Link href="/projects" className={styles.back}>
+            <span aria-hidden>←</span> All projects
+          </Link>
 
-        <div className="viewer-view animate-fade-in mt-4">
-
-          {/* Header / Sub-Nav Bar Container */}
-          <div className="flex items-center justify-between mb-12 px-4 w-full">
-
-            <div className="flex-1 flex justify-start">
-              <Link
-                href="/projects"
-                className="group inline-flex items-center text-[#9ca3af] hover:text-white transition-colors duration-200 uppercase tracking-[2px] font-bold text-[11px] no-underline"
-              >
-                <span className="text-[16px] mr-3 leading-none group-hover:-translate-x-1 transition-transform duration-200">
-                  ←
-                </span>
-                Back To Projects
-              </Link>
-            </div>
-
-            {/* Empty right side to balance flex-1 */}
-            <div className="flex-1"></div>
-          </div>
-
-          {/* Title block: category, title, and a subdued lede — grouped and
-              spaced as one unit, then set well apart from the gallery below */}
-          <div className="text-center max-w-xl mx-auto mb-14 px-4">
-            {project.category && (
-              <div className="flex justify-center mb-5">
-                <span className="tag">{project.category}</span>
+          <header className={styles.head}>
+            <p className={styles.metaLine}>
+              {index >= 0 && <>No. {pad(index + 1)} / {pad(all.length)}</>}
+              {project.category && <>{index >= 0 && ' · '}<span className={styles.category}>{project.category}</span></>}
+            </p>
+            <h1 className={styles.title}>{project.title}</h1>
+            {project.description && <p className={styles.lede}>{project.description}</p>}
+            {(project.projectLink || images.length > 0) && (
+              <div className={styles.actions}>
+                {project.projectLink && (
+                  <a href={project.projectLink} target="_blank" rel="noreferrer noopener" className={styles.btnPrimary}>
+                    Visit project ↗
+                  </a>
+                )}
+                {images.length > 0 && (
+                  <span className={styles.chip}>{images.length} {images.length === 1 ? 'photo' : 'photos'}</span>
+                )}
               </div>
             )}
+          </header>
 
-            <h1 className="text-3xl md:text-4xl font-bold font-serif text-white leading-tight mb-4">
-              {project.title}
-            </h1>
-
-            {project.description && (
-              <p className="text-sm text-white/50 italic leading-relaxed">
-                {project.description}
-              </p>
-            )}
-          </div>
-
-          {galleryItems.length > 0 && (
-            // 20% wider than the surrounding text column, centered — bleeds
-            // past the page's max-width only from md breakpoint up, so it
-            // never causes horizontal overflow on narrow/mobile viewports.
-            <div className="w-full md:w-[120%] md:-ml-[10%] mb-14">
-              <AccordionGallery items={galleryItems} showLabels={false} accentColor="#e5729f" overlayColor="#0a0708" />
+          {images.length > 0 && (
+            <div className={styles.gallery}>
+              <ProjectGallery images={images} title={project.title} />
             </div>
           )}
 
-          {/* Premium Dark Glassmorphism Content Box */}
-          <div className="status-box p-8 md:p-10 font-sans mb-12">
-            {project.body ? (
-              <div className="w-full text-white/90">
-                <PortableText value={project.body} components={richTextComponents} />
+          {project.body?.length ? (
+            <div className={styles.paper}>
+              <div className={styles.body}>
+                <PortableText value={project.body} components={text} />
               </div>
-            ) : (
-              <p className="status-text italic text-white/30 text-center py-6">
-                This project has no written content in the body yet.
-              </p>
-            )}
+            </div>
+          ) : (
+            <p className={styles.emptyBody}>Nothing written here yet.</p>
+          )}
+
+          <div className={styles.end} aria-hidden>
+            <span className={styles.endRule} />
+            <span className={styles.endKanji} lang="ja">終</span>
+            <span className={`${styles.endRule} ${styles.endRuleRight}`} />
           </div>
 
-          {project.projectLink && (
-            <div className="flex justify-center">
-              <a
-                href={project.projectLink}
-                target="_blank"
-                rel="noreferrer noopener"
-                className="text-sm text-white/80 bg-white/10 border border-white/20 px-4 py-2 rounded-md hover:bg-white/20 transition-all font-mono inline-block no-underline"
-              >
-                Visit Project ↗
-              </a>
-            </div>
+          {(prev || next) && (
+            <nav className={styles.projectNav} aria-label="More projects">
+              {prev ? (
+                <Link href={`/projects/${prev.slug}`} className={styles.navLink}>
+                  <span className={styles.navDir}>← Previous</span>
+                  <span className={styles.navTitle}>{prev.title}</span>
+                </Link>
+              ) : <span />}
+              {next ? (
+                <Link href={`/projects/${next.slug}`} className={`${styles.navLink} ${styles.navNext}`}>
+                  <span className={styles.navDir}>Next →</span>
+                  <span className={styles.navTitle}>{next.title}</span>
+                </Link>
+              ) : <span />}
+            </nav>
           )}
-        </div>
+        </article>
       </main>
     </div>
   );

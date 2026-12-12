@@ -1,0 +1,90 @@
+/* Single project page. Same look as the projects page and the blog's diary
+   posts: pink #e5729f, white at reduced opacity for secondary text, serif
+   titles, a Japanese Mincho for kanji, body text in the site font. */
+
+.project { max-width: 720px; margin: 0 auto; }
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 11px;
+  font-family: ui-monospace, monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  color: rgba(255, 255, 255, 0.5);
+  transition: color 0.2s;
+}
+.back span { font-size: 1rem; transition: transform 0.2s; }
+.back:hover { color: #fff; }
+.back:hover span { transform: translateX(-4px); }
+
+/* ---------- Header ---------- */
+.head { margin: 2.5rem 0 2.5rem; text-align: center; }
+.metaLine { font-size: 11px; font-family: ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.18em; color: rgba(255, 255, 255, 0.45); }
+.category { color: #e5729f; }
+.title { font-family: serif; font-style: italic; font-size: 2.6rem; line-height: 1.15; color: #fff; margin: 0.9rem 0 0.75rem; }
+.lede { max-width: 34rem; margin: 0 auto; font-size: 0.95rem; line-height: 1.6; color: rgba(255, 255, 255, 0.55); }
+.actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.6rem; margin-top: 1.4rem; }
+.btnPrimary { padding: 0.5rem 1.1rem; border-radius: 999px; background: #e5729f; color: #0a0708; font-family: ui-monospace, monospace; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; white-space: nowrap; transition: background 0.2s, transform 0.2s; }
+.btnPrimary:hover { transform: translateY(-1px); background: #f08bb2; }
+.chip { padding: 0.15rem 0.6rem; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 999px; font-family: ui-monospace, monospace; font-size: 10px; text-transform: uppercase; letter-spacing: 0.12em; color: rgba(255, 255, 255, 0.55); }
+
+/* ---------- Photos ---------- */
+.gallery { width: 100%; margin-bottom: 3rem; }
+.panelNum { position: absolute; top: 18px; left: 22px; z-index: 2; font-family: ui-monospace, monospace; font-size: 11px; letter-spacing: 0.2em; color: rgba(255, 255, 255, 0.85); text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7); pointer-events: none; }
+
+/* ---------- Write-up: a notebook page with a pink margin line ---------- */
+.paper {
+  padding: 1.5rem 0 0.5rem 2.25rem;
+  border-left: 2px solid rgba(229, 114, 159, 0.45);
+  background: linear-gradient(90deg, rgba(229, 114, 159, 0.04), transparent 40%);
+}
+.body { font-size: 1.05rem; line-height: 1.8; color: rgba(255, 255, 255, 0.82); }
+.p { margin-bottom: 1.25rem; white-space: pre-line; }
+.h1 { font-family: serif; font-size: 1.6rem; color: #fff; margin: 2rem 0 0.75rem; }
+.h2 { font-family: serif; font-style: italic; font-size: 1.3rem; color: #e5729f; margin: 1.75rem 0 0.6rem; }
+.quote { margin: 1.75rem 0; padding: 0.25rem 0 0.25rem 1.25rem; border-left: 2px solid #e5729f; font-family: serif; font-style: italic; font-size: 1.15rem; color: rgba(255, 255, 255, 0.7); }
+.strong { font-weight: 700; color: #fff; }
+.code { padding: 0.1rem 0.4rem; border-radius: 4px; background: rgba(255, 255, 255, 0.08); font-family: ui-monospace, monospace; font-size: 0.85em; color: #e5729f; }
+.emptyBody { text-align: center; font-family: serif; font-style: italic; color: rgba(255, 255, 255, 0.35); }
+
+/* Bullets are small pink beads; numbers are pink two-digit counters. */
+.ul, .ol { list-style: none; padding: 0; margin: 0 0 1.25rem; }
+.ul li, .ol li { position: relative; padding-left: 1.75rem; margin-bottom: 0.5rem; }
+.ul li::before { content: ''; position: absolute; left: 0.35rem; top: 0.8em; width: 6px; height: 6px; background: #e5729f; transform: translate(-50%, -50%) rotate(45deg); }
+.ol { counter-reset: item; }
+.ol li { counter-increment: item; padding-left: 2.25rem; }
+.ol li::before { content: counter(item, decimal-leading-zero); position: absolute; left: 0; top: 0.2em; font-family: ui-monospace, monospace; font-size: 0.8rem; color: #e5729f; }
+.ol .ol li::before { content: counter(item, lower-alpha); }
+.ul .ul, .ol .ol, .ul .ol, .ol .ul { margin: 0.5rem 0 0.25rem; }
+
+/* ---------- 終 between two bead lines ---------- */
+.end { display: flex; align-items: center; gap: 1rem; margin: 3rem 0 2.5rem; }
+.endRule { flex: 1; height: 1px; position: relative; background: rgba(229, 114, 159, 0.35); }
+.endRule::after { content: ''; position: absolute; right: 0; top: 50%; width: 6px; height: 6px; background: #e5729f; transform: translate(50%, -50%) rotate(45deg); }
+.endRuleRight::after { right: auto; left: 0; transform: translate(-50%, -50%) rotate(45deg); }
+.endKanji { font-family: 'Yu Mincho', YuMincho, 'Hiragino Mincho ProN', 'Noto Serif JP', 'Noto Serif CJK JP', 'MS Mincho', serif; font-size: 1.6rem; color: #e5729f; }
+
+/* ---------- Previous / next ---------- */
+.projectNav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.navLink { display: flex; flex-direction: column; gap: 0.3rem; padding: 1rem 1.1rem; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.06); transition: background 0.2s, border-color 0.2s; }
+.navLink:hover { background: rgba(229, 114, 159, 0.06); border-color: rgba(229, 114, 159, 0.3); }
+.navNext { text-align: right; }
+.navDir { font-size: 10px; font-family: ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.16em; color: rgba(255, 255, 255, 0.4); }
+.navTitle { font-family: serif; font-style: italic; font-size: 1.05rem; color: #fff; transition: color 0.2s; }
+.navLink:hover .navTitle { color: #e5729f; }
+
+/* ---------- Wider screens: photos spread wider than the text column, centred
+   on it, never wider than the screen ---------- */
+@media (min-width: 769px) {
+  .gallery { width: min(1000px, calc(100vw - 4rem)); margin-left: calc(50% - min(500px, (100vw - 4rem) / 2)); }
+}
+
+/* ---------- Phone ---------- */
+@media (max-width: 768px) {
+  .title { font-size: 1.9rem; }
+  .paper { padding-left: 1.25rem; }
+  .projectNav { grid-template-columns: minmax(0, 1fr); }
+  .navNext { text-align: left; }
+}
