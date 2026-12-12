@@ -1,27 +1,24 @@
 import Navbar from "@/components/Navbar";
+import SectionLabel from "@/components/SectionLabel";
 import { client } from '@/sanity/lib/client';
+import { CratePicker, PodiumStage } from './SongPlayers';
+import type { Playlist, Topic, Track } from './types';
+import styles from './songs.module.css';
 
 // revalidate: 0 forced a live, uncached Sanity round-trip on every request
 // before any HTML could be sent — see app/page.tsx for the same fix and
 // reasoning. 60s keeps content close to live without blocking every visit.
 export const revalidate = 60;
 
-interface SanitySong {
-  title: string;
-  artist: string;
-  spotifyTrackUrl?: string;
-}
-
-interface PlaylistTopic {
-  topicName: string;
-  topicDescription?: string;
-  urls?: string[];
-}
+// Formal numerals for numbering the playlist groups.
+const NUMERALS = ['壱', '弐', '参', '肆', '伍', '陸', '漆', '捌', '玖', '拾'];
+// 一 二 三 on the podium blocks.
+const RANK_KANJI = ['一', '二', '三'];
 
 interface MusicPageData {
-  pageTitle: string;
-  topSongs?: SanitySong[];
-  playlistTopics?: PlaylistTopic[];
+  pageTitle?: string;
+  topSongs?: { title: string; artist: string; spotifyTrackUrl?: string }[];
+  playlistTopics?: { topicName: string; topicDescription?: string; urls?: string[] }[];
 }
 
 function resolveEmbedUrl(url: string | undefined): string | null {
@@ -55,131 +52,113 @@ function resolveEmbedUrl(url: string | undefined): string | null {
       return `https://www.youtube.com/embed/${videoId}`;
     }
   }
-  return cleanUrl;
+  return cleanUrl || null;
+}
+
+// Cover art + title for a Spotify or YouTube link, from their public oEmbed
+// lookups (cached for a day). The players themselves can't be restyled, so
+// the page draws its own covers and loads a player only once one is chosen.
+async function oembed(url: string): Promise<{ title?: string; thumbnail_url?: string } | null> {
+  const endpoint = url.includes('spotify.com')
+    ? `https://open.spotify.com/oembed?url=${encodeURIComponent(url)}`
+    : url.includes('youtu')
+      ? `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(url)}`
+      : null;
+  if (!endpoint) return null;
+  try {
+    const res = await fetch(endpoint, { next: { revalidate: 86400 } });
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
+  }
 }
 
 export default async function PlaylistPage() {
-  const musicData: MusicPageData | null = await client.fetch(`
-    *[_type == "musicPage"][0] {
-      pageTitle,
-      topSongs,
-      playlistTopics
-    }
-  `);
+  let musicData: MusicPageData | null = null;
+  try {
+    musicData = await client.fetch(
+      `*[_type == "musicPage"][0] { pageTitle, topSongs, playlistTopics }`,
+      {},
+      { next: { revalidate: 60 } },
+    );
+  } catch {
+    console.error('Could not load the songs page from Sanity');
+  }
 
-  const pageTitle = musicData?.pageTitle || "Songs";
-  const activeSongs = musicData?.topSongs?.filter(song => song.spotifyTrackUrl) || [];
-  const topics = musicData?.playlistTopics || [];
+  const pageTitle = musicData?.pageTitle || 'Songs';
+
+  const tracks: Track[] = (
+    await Promise.all(
+      (musicData?.topSongs ?? [])
+        .filter((s) => s.spotifyTrackUrl)
+        .map(async (s, i): Promise<Track | null> => {
+          const embedSrc = resolveEmbedUrl(s.spotifyTrackUrl);
+          if (!embedSrc) return null;
+          const meta = await oembed(s.spotifyTrackUrl!);
+          return { rank: i + 1, title: s.title || meta?.title || 'Untitled', artist: s.artist, embedSrc, cover: meta?.thumbnail_url };
+        }),
+    )
+  ).filter((t): t is Track => !!t);
+
+  const topics: Topic[] = (
+    await Promise.all(
+      (musicData?.playlistTopics ?? []).map(async (t, ti) => ({
+        name: t.topicName,
+        description: t.topicDescription,
+        numeral: NUMERALS[ti] ?? String(ti + 1),
+        playlists: (
+          await Promise.all(
+            (t.urls ?? []).filter(Boolean).map(async (url): Promise<Playlist | null> => {
+              const embedSrc = resolveEmbedUrl(url);
+              if (!embedSrc) return null;
+              const meta = await oembed(url);
+              const youtube = embedSrc.includes('youtube.com');
+              const kind = youtube ? 'YouTube' : embedSrc.includes('/track/') ? 'Spotify track' : 'Spotify playlist';
+              return {
+                title: meta?.title || kind,
+                cover: meta?.thumbnail_url,
+                kind,
+                embedSrc,
+                height: youtube ? 360 : 152,
+              };
+            }),
+          )
+        ).filter((x): x is Playlist => !!x),
+      })),
+    )
+  ).filter((t) => t.playlists.length > 0);
+
+  const playlistCount = topics.reduce((n, t) => n + t.playlists.length, 0);
 
   return (
     <div className="content-wrapper">
       <Navbar />
 
       <main className="page-container">
-        
-        {/* --- Page Header --- */}
-        <header className="flex flex-col gap-4 text-left">
-          <h1 className="page-title">{pageTitle}</h1>
+        <header className={styles.header}>
+          <span className={styles.headerKanji} lang="ja">歌</span>
+          <h1 className={styles.headerTitle}>{pageTitle}</h1>
+          <p className={styles.headerSub}>
+            {tracks.length} top tracks · {playlistCount} playlists
+          </p>
         </header>
 
-        <hr className="border-t border-white/10 mb-8" />
-
-        {/* =========================================
-            TOP TRACKS SECTION
-        ========================================= */}
-        {activeSongs.length > 0 && (
-          // Inline style forces a clean 80px space between top tracks and playlist topics
-          <section className="flex flex-col gap-6" style={{ marginBottom: '80px' }}>
-            <h2 className="text-3xl font-bold font-serif text-white/90">My Top Tracks</h2>
-            
-            <div className="flex flex-col gap-4">
-              {activeSongs.map((song, index) => {
-                const embedSrc = resolveEmbedUrl(song.spotifyTrackUrl);
-                if (!embedSrc) return null;
-
-                const podiumClasses = ["podium-gold", "podium-silver", "podium-bronze"];
-                const numberClasses = ["text-gold", "text-silver", "text-bronze"];
-
-                return (
-                  <div key={index} className={`podium-row ${podiumClasses[index] || ""}`}>
-                    <div className={`podium-number ${numberClasses[index] || ""}`}>{index + 1}</div>
-                    <div className="flex-1">
-                      <iframe 
-                        src={embedSrc}
-                        width="100%" 
-                        height="152" 
-                        frameBorder="0" 
-                        allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" 
-                        // FIXED: Changed rounded-lg to rounded-xl (12px) to match Spotify
-                        className="rounded-xl shadow-md bg-black/20"
-                        loading="lazy"
-                        allowFullScreen
-                        title={`Top Song ${index + 1}`}
-                      ></iframe>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-        )}
-
-        {/* =========================================
-            DYNAMIC MULTI-TOPIC PLAYLISTS
-        ========================================= */}
-        {topics.map((topic, topicIdx) => {
-          const activeUrls = topic.urls?.filter(Boolean) || [];
-          if (activeUrls.length === 0) return null;
-
-          return (
-            // FIXED: Reduced margin-top down to 40px to lessen the spacing between sequential topics
-            <section key={topicIdx} className="flex flex-col" style={{ marginTop: '20px' }}>
-              
-              {/* Header Context */}
-              <div className="flex flex-col">
-                <h2 className="text-2xl font-bold font-serif text-white/90 border-b border-white/10 pb-2">
-                  {topic.topicName}
-                </h2>
-                {topic.topicDescription && (
-                  <p className="text-white/60 text-sm mt-2">{topic.topicDescription}</p>
-                )}
-              </div>
-
-              <div className="playlist-grid" style={{ marginTop: '10px' }}>
-                {activeUrls.map((url, urlIdx) => {
-                  const embedSrc = resolveEmbedUrl(url);
-                  if (!embedSrc) return null;
-
-                  const isYouTubePlaylist = embedSrc.includes('videoseries');
-
-                  return (
-                    <iframe 
-                      key={urlIdx}
-                      src={embedSrc} 
-                      frameBorder="0" 
-                      allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" 
-                      allowFullScreen 
-                      loading="lazy" 
-                      className="spotify-embed"
-                      /* FIXED: Forces Spotify into its clean 152px compact layout */
-                      style={{ height: isYouTubePlaylist ? '360px' : '152px' }}
-                      title={`Embed Stream ${topicIdx}-${urlIdx}`}
-                    ></iframe>
-                  );
-                })}
-              </div>
-
+        <div className={styles.stack}>
+          {tracks.length > 0 && (
+            <section>
+              <SectionLabel kanji="頂" text="Top tracks" />
+              <PodiumStage tracks={tracks} rankKanji={RANK_KANJI} />
             </section>
-          );
-        })}
+          )}
 
-        {/* Fallback layout */}
-        {activeSongs.length === 0 && topics.length === 0 && (
-          <div className="text-center mt-12">
-            <h2 className="text-white/40 text-lg font-mono">No music sections published yet.</h2>
-          </div>
-        )}
-
+          {topics.map((t) => (
+            <section key={t.name}>
+              <SectionLabel kanji={t.numeral} text={t.name} />
+              {t.description && <p className={styles.topicDesc}>{t.description}</p>}
+              <CratePicker playlists={t.playlists} />
+            </section>
+          ))}
+        </div>
       </main>
     </div>
   );

@@ -1,0 +1,81 @@
+/* Songs page. Palette as the site: pink #e5729f, white at reduced opacity.
+   Gold / silver / bronze come from --metal (light) and --metal2 (dark). */
+
+.header { text-align: center; margin-bottom: 3rem; }
+.headerKanji { display: block; font-family: 'Yu Mincho', YuMincho, 'Hiragino Mincho ProN', 'Noto Serif JP', 'Noto Serif CJK JP', 'MS Mincho', serif; font-size: 3rem; line-height: 1; color: #e5729f; }
+.headerTitle { font-family: serif; font-style: italic; font-size: 2.6rem; color: #fff; margin-top: 0.4rem; }
+.headerSub { margin-top: 0.4rem; font-size: 11px; font-family: ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.18em; color: rgba(255, 255, 255, 0.4); }
+.stack { display: flex; flex-direction: column; gap: 4rem; }
+.topicDesc { font-family: serif; font-style: italic; font-size: 1.05rem; color: rgba(255, 255, 255, 0.6); margin: -0.75rem 0 1.25rem; }
+.metal1 { --metal: #f5c451; --metal2: #a8771f; }
+.metal2 { --metal: #e3e7ee; --metal2: #8f98a3; }
+.metal3 { --metal: #e9a06a; --metal2: #94532a; }
+.embed { display: block; width: 100%; border: 0; border-radius: 12px; background: rgba(0, 0, 0, 0.2); }
+.coverEmpty { display: flex; align-items: center; justify-content: center; background: rgba(229, 114, 159, 0.12); color: rgba(255, 255, 255, 0.5); }
+.kind { font-size: 10px; font-family: ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.1em; color: rgba(255, 255, 255, 0.4); }
+.podiumWrap { position: relative; }
+.glow {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 55%;
+  height: 70%;
+  object-fit: cover;
+  transform: translateX(-50%);
+  filter: blur(80px) saturate(1.4);
+  opacity: 0.35;
+  pointer-events: none;
+}
+.podium { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 0.75rem; max-width: 760px; margin: 0 auto; }
+.step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+.stepCover { width: 130px; height: 130px; border-radius: 10px; object-fit: cover; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55); transition: transform 0.25s, box-shadow 0.25s; }
+.step1 .stepCover { width: 170px; height: 170px; }
+.step:hover .stepCover { transform: translateY(-4px); }
+.stepActive .stepCover { box-shadow: 0 0 0 2px #e5729f, 0 18px 40px rgba(229, 114, 159, 0.3); }
+.stepTitle { margin-top: 0.7rem; max-width: 100%; font-family: serif; font-size: 1.05rem; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stepArtist { max-width: 100%; font-size: 0.8rem; color: rgba(255, 255, 255, 0.5); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.block {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  width: 100%;
+  margin-top: 0.8rem;
+  padding-top: 0.6rem;
+  border-top: 2px solid var(--metal);
+  border-radius: 6px 6px 0 0;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--metal) 30%, transparent), color-mix(in srgb, var(--metal2) 8%, transparent));
+}
+.step1 .block { height: 130px; }
+.step2 .block { height: 95px; }
+.step3 .block { height: 70px; }
+.blockKanji { font-family: 'Yu Mincho', YuMincho, 'Hiragino Mincho ProN', 'Noto Serif JP', 'Noto Serif CJK JP', serif; font-size: 2.4rem; line-height: 1; color: var(--metal); }
+.stagePlayer { position: relative; max-width: 760px; margin: 1.5rem auto 0; }
+.crate { display: flex; gap: 1rem; overflow-x: auto; padding: 0.5rem 0.25rem 0.9rem; scroll-snap-type: x mandatory; scrollbar-width: thin; scrollbar-color: rgba(229, 114, 159, 0.5) transparent; }
+.crateItem { flex: 0 0 150px; display: flex; flex-direction: column; gap: 0.25rem; padding: 0; border: none; background: none; color: inherit; text-align: left; cursor: pointer; scroll-snap-align: start; }
+.crateCover { width: 150px; height: 150px; border-radius: 8px; object-fit: cover; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5); transition: transform 0.25s, box-shadow 0.25s; }
+.crateItem:hover .crateCover { transform: translateY(-4px) rotate(-1.5deg); }
+.crateActive .crateCover { box-shadow: 0 0 0 2px #e5729f, 0 12px 28px rgba(229, 114, 159, 0.3); }
+.crateTitle { margin-top: 0.45rem; font-size: 0.9rem; font-weight: 600; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cratePlayer { margin-top: 0.75rem; }
+
+/* ---------- Phone ---------- */
+@media (max-width: 768px) {
+.stepCover { width: 84px; height: 84px; }
+.step1 .stepCover { width: 110px; height: 110px; }
+.step1 .block { height: 90px; }
+.step2 .block { height: 66px; }
+.step3 .block { height: 48px; }
+.blockKanji { font-size: 1.8rem; }
+}
