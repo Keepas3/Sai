@@ -60,8 +60,8 @@ const STREAK_COUNT_KEY = 'fortune-slip:streak-count';
 // tell whether the next open happens during the very next available window
 // (streak continues) or later (one or more days were missed, streak resets).
 const STREAK_PERIOD_KEY = 'fortune-slip:streak-period-end';
-// The titles collected so far in the current streak cycle, so they can be
-// shown back once the player has enough of a streak going.
+// The slips collected so far in the current streak cycle, so they can be
+// shown back: on the weekly calendar, and by reopening today's (the resting box).
 const STREAK_HISTORY_KEY = 'fortune-slip:streak-history';
 // Persists the chosen reward message so it survives a page reload while the
 // player is still within the reward day (before the next reset clears it).
@@ -195,6 +195,30 @@ interface StreakEntry {
   // Fortune-day index of the draw (see getFortuneDayIndex), so a mark can age
   // off the calendar. Missing on entries saved before this existed.
   day?: number;
+  // The slip's full text and how the draw went, so it can be reread. Also
+  // missing on older entries, which therefore can't be reopened.
+  note?: string;
+  preview?: string;
+  streak?: number;
+  charmSaved?: boolean;
+  // A butterfly appeared on this draw and hasn't been caught, so rereading the
+  // slip that day brings it back.
+  butterflyMissed?: boolean;
+}
+
+function loadStreakHistory(): StreakEntry[] {
+  try {
+    const raw = window.localStorage.getItem(STREAK_HISTORY_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed)
+      ? parsed.filter(
+          (entry): entry is StreakEntry =>
+            typeof entry?.weekday === 'string' && typeof entry?.title === 'string'
+        )
+      : [];
+  } catch {
+    return [];
+  }
 }
 
 const WEEKDAY_ORDER = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -259,6 +283,15 @@ function randomShakesNeeded() {
   return MIN_SHAKES + Math.floor(Math.random() * (MAX_SHAKES - MIN_SHAKES + 1));
 }
 
+// The three lines a slip shows, with stand-ins for anything left blank.
+function slipText(slip: FortuneSlip | null | undefined) {
+  return {
+    title: slip?.title || "Today's Fortune",
+    teaser: slip?.preview?.trim() || 'Tap to reveal today’s fortune.',
+    content: slip?.note?.trim() || 'No fortune slips have been configured yet.',
+  };
+}
+
 export default function FortuneSlip({
   slips = [],
   inline = false,
@@ -286,23 +319,18 @@ export default function FortuneSlip({
   const [butterflyOffered, setButterflyOffered] = useState(false);
   const [butterflyCaught, setButterflyCaught] = useState(false);
   const [charmSavedStreak, setCharmSavedStreak] = useState(false);
+  // Rereading: `recapEntry` is today's slip reopened from the resting box, and
+  // `pastEntry` an earlier day picked on the weekly calendar. Both are copies
+  // taken on tap, so a reset passing while the popup is open changes nothing.
+  const [recapEntry, setRecapEntry] = useState<StreakEntry | null>(null);
+  const [pastEntry, setPastEntry] = useState<StreakEntry | null>(null);
   const boxButtonRef = useRef<HTMLButtonElement | null>(null);
   // Timestamp of the most recent open, so a stray tap landing right as the
   // popup appears (e.g. the shake gesture's last tap bleeding through) can't
   // dismiss it before the unroll animation even finishes.
   const openedAtRef = useRef<number>(0);
 
-  // Pick a random slip when the component mounts or when slips change
-  useEffect(() => {
-    if (slips.length > 0 && !selectedSlip) {
-      const randomIndex = Math.floor(Math.random() * slips.length);
-      setSelectedSlip(slips[randomIndex]);
-    }
-  }, [slips, selectedSlip]);
-
-  const title = selectedSlip?.title || "Today's Fortune";
-  const teaser = selectedSlip?.preview?.trim() || 'Tap to reveal today’s fortune.';
-  const content = selectedSlip?.note?.trim() || 'No fortune slips have been configured yet.';
+  const { title, teaser, content } = slipText(selectedSlip);
   const imageSrc = '/box.png';
 
   // On mount, check whether a slip has already been drawn since the last reset.
@@ -328,6 +356,7 @@ export default function FortuneSlip({
         setOmamoriMessage(storedMessage);
       }
       setHasCharm(loadHasCharm());
+      setStreakHistory(loadStreakHistory());
     } catch {
       // localStorage may be unavailable (private browsing, etc.) — fail open.
       setNextAvailableAt(null);
@@ -370,6 +399,12 @@ export default function FortuneSlip({
   const cycleDay = getCycleDay(streak - cycleBase);
   const isRewardCooldown = hasCheckedStorage && !isAvailable && cycleDay === STREAK_CYCLE_LENGTH;
 
+  // Today's slip, if one has been drawn and saved in full.
+  const todayEntry =
+    !isAvailable && nextAvailableAt
+      ? [...streakHistory].reverse().find((e) => e.day === getFortuneDayIndex(nextAvailableAt) && e.note)
+      : undefined;
+
   useEffect(() => {
     if (!isOpen) {
       setIsShaking(false);
@@ -399,6 +434,8 @@ export default function FortuneSlip({
     setButterflyOffered(false);
     setButterflyCaught(false);
     setCharmSavedStreak(false);
+    setRecapEntry(null);
+    setPastEntry(null);
   };
 
   // Catching the butterfly is what actually grants the charm.
@@ -406,6 +443,28 @@ export default function FortuneSlip({
     setButterflyCaught(true);
     setHasCharm(true);
     saveHasCharm(true);
+
+    // Only the newest mark is today's, so it's the only one with a butterfly
+    // still on offer. Mark it caught so it doesn't come back.
+    const history = loadStreakHistory();
+    const today = history[history.length - 1];
+    if (!today?.butterflyMissed) return;
+    const updated = [...history.slice(0, -1), { ...today, butterflyMissed: false }];
+    setStreakHistory(updated);
+    try {
+      window.localStorage.setItem(STREAK_HISTORY_KEY, JSON.stringify(updated));
+    } catch {
+      // ignore — the charm is already granted either way
+    }
+  };
+
+  // Shows today's saved slip. If its butterfly got away, it flies in again —
+  // the same one, not a new roll.
+  const showRecap = (entry: StreakEntry) => {
+    setRecapEntry(entry);
+    setButterflyOffered(!!entry.butterflyMissed);
+    setButterflyCaught(false);
+    setIsViewingRewardMessage(false);
   };
 
   const handleOpen = (event?: MouseEvent<HTMLButtonElement>) => {
@@ -436,6 +495,12 @@ export default function FortuneSlip({
         } else {
           setEmergeOrigin({ x: 0, y: 60 });
         }
+
+        // Picked now, not on page load, so a page left open past the reset
+        // gets a new slip instead of the previous day's.
+        const drawn = slips[Math.floor(Math.random() * slips.length)] ?? null;
+        setSelectedSlip(drawn);
+        const drawnText = slipText(drawn);
 
         setIsShaking(false);
         setIsOpen(true);
@@ -498,22 +563,19 @@ export default function FortuneSlip({
         // starts over with just today's fortune; otherwise today's entry
         // gets added to whatever was collected so far this cycle. (A charm
         // save is also cycle day 1, but keeps its recent marks — see below.)
-        let previousHistory: StreakEntry[] = [];
-        try {
-          const storedHistoryRaw = window.localStorage.getItem(STREAK_HISTORY_KEY);
-          const parsedHistory = storedHistoryRaw ? JSON.parse(storedHistoryRaw) : [];
-          previousHistory = Array.isArray(parsedHistory)
-            ? parsedHistory.filter(
-                (entry): entry is StreakEntry =>
-                  typeof entry?.weekday === 'string' && typeof entry?.title === 'string'
-              )
-            : [];
-        } catch {
-          previousHistory = [];
-        }
+        const previousHistory = loadStreakHistory();
 
         const todayDay = getFortuneDayIndex(nextTime);
-        const todayEntry: StreakEntry = { weekday: getWeekdayLabel(new Date(now)), title, day: todayDay };
+        const drawnEntry: StreakEntry = {
+          weekday: getWeekdayLabel(new Date(now)),
+          title: drawnText.title,
+          day: todayDay,
+          note: drawnText.content,
+          preview: drawnText.teaser,
+          streak: updatedStreak,
+          charmSaved: charmUsed,
+          butterflyMissed: butterfly.show,
+        };
         // The calendar only ever shows the last 7 days, so a mark older than
         // that drops off. This matters after a charm-bridged gap: marks from
         // before it stay beside today's while still inside the week, with the
@@ -523,8 +585,8 @@ export default function FortuneSlip({
           typeof entry.day === 'number' ? entry.day > todayDay - WEEKDAY_ORDER.length : !charmUsed;
         const updatedHistory =
           updatedCycleDay === 1 && !charmUsed
-            ? [todayEntry]
-            : [...previousHistory.filter(isOnCalendar), todayEntry];
+            ? [drawnEntry]
+            : [...previousHistory.filter(isOnCalendar), drawnEntry];
         setStreakHistory(updatedHistory);
 
         const rewardMessage =
@@ -552,14 +614,8 @@ export default function FortuneSlip({
     }, duration);
   };
 
-  // Opens (or closes, if already open) the persisted 7-day reward view.
-  // No shaking needed here — the omamori is just sitting there waiting.
-  const handleOpenReward = () => {
-    if (isOpen) {
-      handleClose();
-      return;
-    }
-
+  // Opens the popup straight away, emerging from whatever was tapped.
+  const openWithoutShaking = () => {
     const rect = boxButtonRef.current?.getBoundingClientRect();
     if (rect) {
       setEmergeOrigin({
@@ -570,8 +626,30 @@ export default function FortuneSlip({
       setEmergeOrigin({ x: 0, y: 60 });
     }
     setIsOpen(true);
-    setIsViewingRewardMessage(true);
     openedAtRef.current = Date.now();
+  };
+
+  // Opens (or closes, if already open) the persisted 7-day reward view.
+  // No shaking needed here — the omamori is just sitting there waiting.
+  const handleOpenReward = () => {
+    if (isOpen) {
+      handleClose();
+      return;
+    }
+    openWithoutShaking();
+    setIsViewingRewardMessage(true);
+  };
+
+  // Rereads today's slip. Only reads what was saved: no draw, streak or
+  // butterfly roll happens here (a missed butterfly can still be caught).
+  const handleOpenToday = () => {
+    if (isOpen) {
+      handleClose();
+      return;
+    }
+    if (!todayEntry) return;
+    openWithoutShaking();
+    showRecap(todayEntry);
   };
 
   const shakesRemaining = Math.max(shakesNeeded - shakeCount, 0);
@@ -583,8 +661,14 @@ export default function FortuneSlip({
   // A milestone replaces the encouragement line, and so does the butterfly
   // charm's own message, so the slip never stacks three lines under the streak.
   const milestoneLine = STREAK_MILESTONES[streak] ?? null;
+  const streakWasSaved = recapEntry ? !!recapEntry.charmSaved : charmSavedStreak;
+  // What the paper shows: a past day, today's saved slip, or the fresh draw.
+  const shown = pastEntry ?? recapEntry;
+  const shownTitle = shown?.title ?? title;
+  const shownNote = shown?.note ?? content;
+  const shownTeaser = shown?.preview ?? teaser;
   const encouragement =
-    !milestoneLine && !charmSavedStreak && streak >= ENCOURAGEMENT_FROM_STREAK
+    !milestoneLine && !streakWasSaved && streak >= ENCOURAGEMENT_FROM_STREAK
       ? ENCOURAGEMENTS[(streak - ENCOURAGEMENT_FROM_STREAK) % ENCOURAGEMENTS.length]
       : null;
 
@@ -721,6 +805,33 @@ export default function FortuneSlip({
         </button>
       )}
 
+      {todayEntry && !isRewardCooldown && (
+        <button
+          ref={boxButtonRef}
+          type="button"
+          onClick={handleOpenToday}
+          className={`group overflow-visible border-0 bg-transparent p-0 transition-transform duration-200 hover:scale-[1.03] ${
+            inline ? 'relative z-[1200] inline-flex shrink-0 items-center justify-center' : 'hidden'
+          }`}
+          style={{ width: '64px', height: '152px' }}
+          aria-label="Read today's fortune again"
+          title="Today's fortune"
+        >
+          {/* The box at rest: same art, dimmed, stamped 済 (done). */}
+          <img
+            src={imageSrc}
+            alt=""
+            className="h-full w-full object-contain object-left brightness-75 grayscale-[70%] transition duration-200 group-hover:brightness-100 group-hover:grayscale-0"
+          />
+          <span
+            aria-hidden="true"
+            className="absolute left-[32px] top-[86px] flex h-5 w-5 -rotate-12 items-center justify-center rounded-[4px] border border-[#b82d1d] bg-[#fff4da] text-[12px] font-bold leading-none text-[#b82d1d]"
+          >
+            済
+          </span>
+        </button>
+      )}
+
       {isOpen && (
         <div
           className="fixed inset-0 z-[1300] flex items-center justify-center bg-[rgba(5,3,2,0.72)] px-4 py-6 backdrop-blur-sm"
@@ -796,6 +907,19 @@ export default function FortuneSlip({
                       <span className="h-px w-6 bg-[#b82d1d]/30" />
                     </div>
 
+                    {todayEntry && (
+                      <button
+                        type="button"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          showRecap(todayEntry);
+                        }}
+                        className="mt-4 cursor-pointer border-0 bg-transparent text-[12px] font-semibold text-[#b82d1d] underline underline-offset-4"
+                      >
+                        Read today&apos;s slip
+                      </button>
+                    )}
+
                     <p className="mt-3 text-center text-[10px] font-mono uppercase tracking-[0.3em] text-[#8b5a3c]/70">
                       Tap anywhere to close
                     </p>
@@ -807,10 +931,15 @@ export default function FortuneSlip({
                     </p>
                     <div className="mx-auto mt-2 h-px w-10 bg-[#8b5a3c]/40" />
                     <h3 className="mt-3 text-center text-xl font-semibold tracking-wide text-[#4a2b16]">
-                      {title}
+                      {shownTitle}
                     </h3>
 
-                    {streak > 0 && (
+                    {pastEntry && (
+                      <p className="mt-2 text-center text-[11px] font-semibold text-[#8b5a3c]">
+                        {pastEntry.weekday}&apos;s fortune{pastEntry.streak ? ` · day ${pastEntry.streak} of your streak` : ''}
+                      </p>
+                    )}
+                    {!pastEntry && streak > 0 && (
                       <div className="mx-auto mt-2 flex w-fit items-center gap-1.5 rounded-full border border-[#b82d1d]/30 bg-[#b82d1d]/10 px-3 py-1 text-[11px] font-semibold tracking-wide text-[#b82d1d]">
                         <span>🔥</span>
                         <span>
@@ -819,7 +948,7 @@ export default function FortuneSlip({
                         {hasCharm && <span title="Butterfly charm active: your streak is saved until you're back">🦋</span>}
                       </div>
                     )}
-                    {charmSavedStreak && (
+                    {!pastEntry && streakWasSaved && (
                       <>
                         <p className="mt-1.5 text-center text-[11px] font-semibold text-[#1e6fd9]">
                           🦋 Your butterfly charm kept your streak alive.
@@ -829,23 +958,23 @@ export default function FortuneSlip({
                         </p>
                       </>
                     )}
-                    {milestoneLine && (
+                    {!pastEntry && milestoneLine && (
                       <p className="mt-2 text-center text-[12px] font-semibold leading-5 text-[#7a1f12]">
                         ✦ {milestoneLine} ✦
                       </p>
                     )}
-                    {encouragement && (
+                    {!pastEntry && encouragement && (
                       <p className="mt-1.5 text-center text-[11px] italic text-[#8b5a3c]/80">{encouragement}</p>
                     )}
 
                     <div className="mt-5 rounded-[12px] border border-[#8b5a3c]/20 bg-[#fffdf8]/85 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]">
                       <p className="whitespace-pre-line text-center text-[15px] leading-8 text-[#3f2815]">
-                        {content}
+                        {shownNote}
                       </p>
                     </div>
 
                     <p className="mt-3 whitespace-pre-line text-center text-[13px] italic leading-6 text-[#8b5a3c]/80">
-                      {teaser}
+                      {shownTeaser}
                     </p>
 
                     {streakHistory.length >= HISTORY_VISIBLE_FROM_STREAK && (
@@ -855,26 +984,55 @@ export default function FortuneSlip({
                         </p>
                         <div className="mt-2 grid grid-cols-4 gap-1.5">
                           {WEEKDAY_ORDER.map((day) => {
-                            const entry = streakHistory.find((item) => item.weekday === day);
+                            const entry = [...streakHistory].reverse().find((item) => item.weekday === day);
+                            // Today's mark is the newest one; tapping it goes back to today.
+                            const isToday = !!entry && entry === streakHistory[streakHistory.length - 1];
+                            const isShown = !!entry && (pastEntry ? pastEntry.day === entry.day : isToday);
+                            const cell = `flex h-14 w-full min-w-0 items-center justify-center rounded-md border px-1 text-center text-[9px] leading-snug ${
+                              entry
+                                ? `text-[#4a2b16] bg-[#f2cf95]/50 ${isShown ? 'border-[#b82d1d]' : 'border-[#8b5a3c]/30'}`
+                                : 'border-dashed border-[#8b5a3c]/15 bg-transparent text-[#8b5a3c]/30'
+                            }`;
+                            const label = <span className="line-clamp-2 break-words">{entry ? entry.title : '—'}</span>;
                             return (
                               <div key={day} className="flex flex-col items-center gap-1 min-w-0">
                                 <span className="text-[8px] font-mono uppercase tracking-wide text-[#8b5a3c]/70">
                                   {day}
                                 </span>
-                                <div
-                                  title={entry?.title}
-                                  className={`flex h-14 w-full min-w-0 items-center justify-center rounded-md border px-1 text-center text-[9px] leading-snug ${
-                                    entry
-                                      ? 'border-[#8b5a3c]/30 bg-[#f2cf95]/50 text-[#4a2b16]'
-                                      : 'border-dashed border-[#8b5a3c]/15 bg-transparent text-[#8b5a3c]/30'
-                                  }`}
-                                >
-                                  <span className="line-clamp-2 break-words">{entry ? entry.title : '—'}</span>
-                                </div>
+                                {entry?.note ? (
+                                  <button
+                                    type="button"
+                                    onClick={(event) => {
+                                      // Picking a day must not count as tapping the backdrop.
+                                      event.stopPropagation();
+                                      setPastEntry(isToday ? null : entry);
+                                    }}
+                                    title={entry.title}
+                                    aria-label={`Read ${day}'s fortune: ${entry.title}`}
+                                    aria-pressed={isShown}
+                                    className={`${cell} cursor-pointer hover:bg-[#f2cf95]`}
+                                  >
+                                    {label}
+                                  </button>
+                                ) : (
+                                  <div title={entry?.title} className={cell}>{label}</div>
+                                )}
                               </div>
                             );
                           })}
                         </div>
+                        {pastEntry && (
+                          <button
+                            type="button"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              setPastEntry(null);
+                            }}
+                            className="mx-auto mt-2 block cursor-pointer border-0 bg-transparent text-[11px] font-semibold text-[#b82d1d]"
+                          >
+                            ← Back to today
+                          </button>
+                        )}
                       </div>
                     )}
 
@@ -896,7 +1054,11 @@ export default function FortuneSlip({
                 overhang the corner. Only on a fresh draw, never when
                 re-opening the omamori reward. */}
             {butterflyOffered && !isViewingRewardMessage && (
-              <FortuneButterfly caught={butterflyCaught} onCatch={handleCatchButterfly} />
+              // Hidden rather than removed while a past day is open, so it
+              // doesn't fly in all over again on the way back.
+              <div className={pastEntry ? 'invisible' : undefined}>
+                <FortuneButterfly caught={butterflyCaught} onCatch={handleCatchButterfly} />
+              </div>
             )}
           </div>
         </div>
