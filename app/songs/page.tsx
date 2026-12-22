@@ -35,24 +35,28 @@ function resolveEmbedUrl(url: string | undefined): string | null {
 
   if (cleanUrl.includes('youtube.com') || cleanUrl.includes('youtu.be')) {
     if (cleanUrl.includes('/embed/')) return cleanUrl;
-    if (cleanUrl.includes('list=')) {
-      const playlistMatches = cleanUrl.match(/[?&]list=([a-zA-Z0-9_-]+)/);
-      if (playlistMatches) {
-        return `https://www.youtube.com/embed/videoseries?list=${playlistMatches[1]}`;
-      }
-    }
-    let videoId = '';
-    if (cleanUrl.includes('youtu.be/')) {
-      videoId = cleanUrl.split('youtu.be/')[1]?.split(/[?#]/)[0];
-    } else {
-      const videoMatches = cleanUrl.match(/[?&]v=([a-zA-Z0-9_-]+)/);
-      videoId = videoMatches ? videoMatches[1] : '';
+    const list = cleanUrl.match(/[?&]list=([a-zA-Z0-9_-]+)/)?.[1];
+    const videoId = cleanUrl.includes('youtu.be/')
+      ? cleanUrl.split('youtu.be/')[1]?.split(/[?#]/)[0]
+      : cleanUrl.match(/[?&]v=([a-zA-Z0-9_-]+)/)?.[1];
+    // "RD…" lists are YouTube's automatic mixes, built around one video, so a
+    // link to one is really that song. (RDCLAK… are real curated playlists.)
+    const autoMix = !!videoId && !!list?.startsWith('RD') && !list.startsWith('RDCLAK');
+    if (list && !autoMix) {
+      return `https://www.youtube.com/embed/videoseries?list=${list}`;
     }
     if (videoId) {
       return `https://www.youtube.com/embed/${videoId}`;
     }
   }
   return cleanUrl || null;
+}
+
+// Whether a link is a single song, an album or a playlist, from its player URL.
+function typeOf(embedSrc: string): Playlist['type'] {
+  if (embedSrc.includes('youtube.com')) return embedSrc.includes('videoseries') ? 'playlist' : 'song';
+  if (embedSrc.includes('/track/')) return 'song';
+  return embedSrc.includes('/album/') ? 'album' : 'playlist';
 }
 
 // Cover art + title for a Spotify or YouTube link, from their public oEmbed
@@ -113,11 +117,13 @@ export default async function PlaylistPage() {
               if (!embedSrc) return null;
               const meta = await oembed(url);
               const youtube = embedSrc.includes('youtube.com');
-              const kind = youtube ? 'YouTube' : embedSrc.includes('/track/') ? 'Spotify track' : 'Spotify playlist';
+              const type = typeOf(embedSrc);
+              const kind = `${youtube ? 'YouTube' : 'Spotify'} ${type}`;
               return {
                 title: meta?.title || kind,
                 cover: meta?.thumbnail_url,
                 kind,
+                type,
                 embedSrc,
                 height: youtube ? 360 : 152,
               };
@@ -128,7 +134,14 @@ export default async function PlaylistPage() {
     )
   ).filter((t) => t.playlists.length > 0);
 
-  const playlistCount = topics.reduce((n, t) => n + t.playlists.length, 0);
+  // "6 playlists · 5 songs": what the page actually holds, by type. The podium's
+  // top tracks count as songs too.
+  const entries = topics.flatMap((t) => t.playlists);
+  const counts = (['playlist', 'album', 'song'] as const)
+    .map((type) => [entries.filter((e) => e.type === type).length + (type === 'song' ? tracks.length : 0), type] as const)
+    .filter(([n]) => n > 0)
+    .map(([n, type]) => `${n} ${n === 1 ? type : `${type}s`}`)
+    .join(' · ');
 
   return (
     <div className="content-wrapper">
@@ -138,9 +151,7 @@ export default async function PlaylistPage() {
         <header className={styles.header}>
           <span className={styles.headerKanji} lang="ja">歌</span>
           <h1 className={styles.headerTitle}>{pageTitle}</h1>
-          <p className={styles.headerSub}>
-            {tracks.length} top tracks · {playlistCount} playlists
-          </p>
+          {counts && <p className={styles.headerSub}>{counts}</p>}
         </header>
 
         <div className={styles.stack}>

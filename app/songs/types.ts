@@ -10,6 +10,7 @@ export interface Playlist {
   title: string;
   cover?: string;
   kind: string;
+  type: 'playlist' | 'album' | 'song';
   embedSrc: string;
   height: number;
 }
