@@ -1,6 +1,7 @@
 'use client';
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link'; 
+import SeasonToggle from './season/SeasonToggle';
 
 export default function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -24,8 +25,11 @@ export default function Navbar() {
   return (
     <nav className={`navbar ${isScrolled ? 'scrolled' : ''}`}>
       {/* 2. Wrap your logo text in the Link pointing to "/" */}
-      <div className="nav-logo">
-        <Link href="/">Sai</Link>
+      <div className="nav-brand">
+        <div className="nav-logo">
+          <Link href="/">Sai</Link>
+        </div>
+        <SeasonToggle />
       </div>
 
       <ul className="nav-links">

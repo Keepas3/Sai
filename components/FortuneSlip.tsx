@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import FortuneButterfly from './FortuneButterfly';
+import SnowCap from './season/SnowCap';
+import { useSeason } from './season/useSeason';
 import {
   getFortuneDayIndex,
   getFortuneWeekId,
@@ -325,6 +327,7 @@ export default function FortuneSlip({
   const [recapEntry, setRecapEntry] = useState<StreakEntry | null>(null);
   const [pastEntry, setPastEntry] = useState<StreakEntry | null>(null);
   const boxButtonRef = useRef<HTMLButtonElement | null>(null);
+  const isWinter = useSeason() === 'winter';
   // Timestamp of the most recent open, so a stray tap landing right as the
   // popup appears (e.g. the shake gesture's last tap bleeding through) can't
   // dismiss it before the unroll animation even finishes.
@@ -787,6 +790,7 @@ export default function FortuneSlip({
               </div>
             </>
           )}
+          {isWinter && <SnowCap />}
         </button>
       )}
 
@@ -823,6 +827,7 @@ export default function FortuneSlip({
             alt=""
             className="h-full w-full object-contain object-left brightness-75 grayscale-[70%] transition duration-200 group-hover:brightness-100 group-hover:grayscale-0"
           />
+          {isWinter && <SnowCap className="brightness-75 transition duration-200 group-hover:brightness-100" />}
           <span
             aria-hidden="true"
             className="absolute left-[32px] top-[86px] flex h-5 w-5 -rotate-12 items-center justify-center rounded-[4px] border border-[#b82d1d] bg-[#fff4da] text-[12px] font-bold leading-none text-[#b82d1d]"

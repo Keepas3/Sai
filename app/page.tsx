@@ -4,6 +4,7 @@ import FortuneSlip from "@/components/FortuneSlip";
 import { client } from '@/sanity/lib/client';
 import Link from 'next/link';
 import SectionLabel from "@/components/SectionLabel";
+import SeasonalBanner from "@/components/season/SeasonalBanner";
 import styles from './home.module.css';
 
 // Was force-dynamic + revalidate: 0 (see the fetch's cache option below) —
@@ -21,6 +22,7 @@ interface ProfileData {
   bio: string;
   avatarUrl: string;
   bannerUrl: string;
+  winterBannerUrl?: string;
 }
 
 interface DashboardProject {
@@ -81,7 +83,8 @@ export default async function Home() {
       name,
       bio,
       "avatarUrl": avatar.asset->url,
-      "bannerUrl": banner.asset->url
+      "bannerUrl": banner.asset->url,
+      "winterBannerUrl": winterBanner.asset->url
     },
     "fortuneSlip": *[_type == "fortuneSlip"][0]{
       fortuneSlips
@@ -149,10 +152,9 @@ export default async function Home() {
 
       {/* --- BACKGROUND BANNER --- */}
       <div className="banner-container">
-        <img 
-          src={profile?.bannerUrl || "/banner.png"} 
-          alt="Profile Background Art" 
-          className="banner-image" 
+        <SeasonalBanner
+          src={profile?.bannerUrl || "/banner.png"}
+          winterSrc={profile?.winterBannerUrl}
         />
         <div className="banner-fade-overlay"></div>
       </div>

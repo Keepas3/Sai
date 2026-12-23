@@ -27,6 +27,13 @@ const profile = {
       type: 'image',
       options: { hotspot: true },
     },
+    {
+      name: 'winterBanner',
+      title: 'Winter Banner',
+      description: 'Shown instead of the banner while the site is in winter: December 1 to January 7, or when a visitor switches to snow. Optional.',
+      type: 'image',
+      options: { hotspot: true },
+    },
     // --- THIS ENABLES DRAG & DROP FOR PROJECTS ---
     {
       name: 'featuredProjects',

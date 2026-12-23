@@ -118,6 +118,39 @@ input:disabled {
         color: #f26e8c;
     }
 
+    /* The logo and the season button, kept together at the left. */
+    .nav-brand {
+        display: flex;
+        flex-shrink: 0;
+        align-items: center;
+        gap: 0.9rem;
+    }
+
+    /* Swaps snow and petals (see SeasonToggle). */
+    .season-toggle {
+        flex-shrink: 0;
+        width: 34px;
+        height: 34px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        font-family: serif;
+        font-size: 1.05rem;
+        line-height: 1;
+        color: #ffd7e1;
+        background: transparent;
+        border: 1px solid rgba(229, 114, 159, 0.5);
+        border-radius: 50%;
+        cursor: pointer;
+        transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .season-toggle:hover {
+        background: rgba(229, 114, 159, 0.18);
+        border-color: #e5729f;
+    }
+
     .content-wrapper {
         position: relative;
         z-index: 1;
@@ -1044,6 +1077,16 @@ button.glass-link-menu-item:hover {
         width: 100%;
     }
 
+    .nav-brand {
+        gap: 0.5rem;
+    }
+
+    .season-toggle {
+        width: 26px;
+        height: 26px;
+        font-size: 0.85rem;
+    }
+
     /* --- HIDE RAW WEBKIT/BROWSER SCROLLBARS FOR A CLEAN LOOK --- */
     .nav-links::-webkit-scrollbar {
         display: none;
@@ -1070,5 +1113,32 @@ button.glass-link-menu-item:hover {
         border-left: none;
         border-top: 2px solid #e5729f; 
         border-radius: 8px;
+    }
+}
+/* Phones: tightened so all five links and the season button fit on one row.
+   Narrower than that, the links still scroll sideways. */
+@media (max-width: 480px) {
+    .navbar {
+        padding: 0 4% !important;
+        gap: 0.5rem;
+    }
+
+    .nav-logo {
+        font-size: 1.4rem;
+    }
+
+    .nav-links {
+        gap: 0.55rem !important;
+        font-size: 0.83rem !important;
+    }
+
+    .nav-brand {
+        gap: 0.35rem;
+    }
+
+    .season-toggle {
+        width: 24px;
+        height: 24px;
+        font-size: 0.8rem;
     }
 }
